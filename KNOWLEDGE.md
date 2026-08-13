@@ -281,8 +281,8 @@ show calculate 5   # Resolves function call: 10
 
 ### 2.8 Type Blueprints & Object-Oriented Semantics
 ```moon
-# Blueprint definition
-type Player:
+# Blueprint definition (Types can have multi-word spaced names!)
+type Player Character:
   name is "Anonymous",
   health is 100,
   speed is 10,
@@ -297,7 +297,7 @@ type Player:
 end
 
 # Instantiation
-let p1 be Player {
+let p1 be Player Character {
   name: "Hero",
   health: 150
 }
@@ -311,7 +311,7 @@ p1's take damage 30
 show p1's health  # Output: 120
 
 # Possessive Extension Methods (defined outside Blueprint)
-let (p: Player)'s heal (amount):
+let (p: Player Character)'s heal (amount):
   set p's health to p's health + amount
 end
 
@@ -321,7 +321,7 @@ show p1's health  # Output: 130
 
 ### 2.9 Universal Type Casting (`as`)
 ```moon
-type Player:
+type Player Character:
   name is "Anonymous",
   health is 100
 end
@@ -334,7 +334,7 @@ let piStr be pi as String         # "3.14159"
 
 # Hydrating Dictionaries into Type Blueprints
 let rawData be { name: "Bob", health: 80 }
-let p2 be rawData as Player
+let p2 be rawData as Player Character
 show p2's name                    # "Bob"
 ```
 

@@ -2571,11 +2571,15 @@ static Token makeHiddenToken(const char *text, int line);
 
 static Node *typeDeclaration() {
   int line = parser.previous.line;
-  consumeHint(TOKEN_IDENTIFIER, ERR_SYNTAX,
-              "You started defining a type but didn't give it a name.",
-              "Every type needs a unique name, and I recommend capitalizing "
-              "it. (e.g., 'type Player:')");
-  Token name = parser.previous;
+  TokenType typeDelims[] = {TOKEN_IS, TOKEN_COLON};
+  Token name;
+  if (!parseSpacedIdentifier(
+          typeDelims, 2,
+          "Every type needs a unique name, and I recommend capitalizing "
+          "it. (e.g., 'type Player Profile:')",
+          &name, true)) {
+    return NULL;
+  }
 
   if (match(TOKEN_IS)) {
     Node *aliasType = parseTypeAnnotation();
@@ -3175,11 +3179,21 @@ static Node *statement() {
 static Node *parseTypeAnnotation() {
   int line = parser.previous.line;
 
-  // 1. We expect at least one Type name (e.g. 'String')
-  consumeHint(TOKEN_IDENTIFIER, ERR_TYPE, "I was expecting a type name here.",
-              "Type annotations must specify a valid blueprint type (e.g., "
-              "'name: String').");
-  Node *baseType = newVariableNode(parser.previous, line);
+  TokenType annotDelims[] = {
+      TOKEN_OR, TOKEN_COMMA, TOKEN_RIGHT_PAREN, TOKEN_RIGHT_BRACKET, 
+      TOKEN_COLON, TOKEN_NEWLINE, TOKEN_EOF, TOKEN_EQUAL, TOKEN_RIGHT_BRACE
+  };
+
+  // 1. We expect at least one Type name (e.g. 'User Account')
+  Token baseTypeToken;
+  if (!parseSpacedIdentifier(
+          annotDelims, 9,
+          "Type annotations must specify a valid blueprint type (e.g., "
+          "'name: String').",
+          &baseTypeToken, false)) {
+    return NULL;
+  }
+  Node *baseType = newVariableNode(baseTypeToken, line);
 
   // 2. Is it a union? Look ahead for the 'or' keyword!
   if (check(TOKEN_OR)) {
@@ -3188,12 +3202,14 @@ static Node *parseTypeAnnotation() {
     writeNodeArray(&types, baseType);
 
     while (match(TOKEN_OR)) {
-      consumeHint(TOKEN_IDENTIFIER, ERR_TYPE,
-                  "You created a Union type with 'or' but didn't provide the "
-                  "right-hand type.",
-                  "Unions must link valid types. (e.g., 'String or Number')");
-      writeNodeArray(&types,
-                     newVariableNode(parser.previous, parser.previous.line));
+      Token unionTypeToken;
+      if (!parseSpacedIdentifier(
+              annotDelims, 9,
+              "Unions must link valid types. (e.g., 'String or Number')",
+              &unionTypeToken, false)) {
+        break;
+      }
+      writeNodeArray(&types, newVariableNode(unionTypeToken, unionTypeToken.line));
     }
 
     Node *unionNode = newUnionTypeNode(types.items, types.count, line);
