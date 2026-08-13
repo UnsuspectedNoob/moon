@@ -1,12 +1,12 @@
 type Player:
-  name: "Emrys",
-  my status:
-  give my name
-end
+  name,
+  status:
+    give my name
+  end
 end
 
-let p be Player {
-}
+let p be Player with name: "Emrys"
+end
 
 let i be 0
 let start be clock

@@ -8,7 +8,9 @@ let fib_recursive (n):
   if n <= 1:
     give n
   end
-  give fib_recursive (n - 1) + fib_recursive (n - 2)
+  let a be fib_recursive (n - 1)
+  let b be fib_recursive (n - 2)
+  give a + b
 end
 
 # ---------------------------------------------------------

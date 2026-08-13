@@ -5,18 +5,29 @@ let primes up to (n: Number):
   let p be 2
 
   until p * p > n:
-    if prime[p]
-      for i in p * p to n by p
+    if prime[p]:
+      for i in p * p to n by p:
         set prime[i] to false
-
+      end
+    end
     update p + 1
   end
 
-  let result be [ ]
-  for i from 1 to n
-    if prime[i] is true add i to result
+  let count be 0
+  for i from 1 to n:
+    if prime[i] is true:
+      update count + 1
+    end
+  end
 
-  give result
+  give count
 end
 
-show primes up to (ask "Primes up until? ") as Number
+let t0 be clock
+let count be primes up to 100000
+let elapsed be clock - t0
+
+show "Primes count up to 100,000:"
+show count
+show "Elapsed time (s):"
+show elapsed

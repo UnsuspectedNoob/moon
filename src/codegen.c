@@ -406,27 +406,48 @@ static void walkNode(Node *node) {
   }
 
   case NODE_LET: {
-    for (int i = 0; i < node->as.let.nameCount; i++) {
+    if (node->as.let.exprCount == 1 && node->as.let.nameCount > 1) {
+      // N-to-1 Broadcast Mode (Optimized)
+      walkNode(node->as.let.exprs[0]); // Evaluate exactly once!
 
-      // RULE 2 & 3: Decide which expression to evaluate
-      if (node->as.let.exprCount == 1) {
-        // N-to-1 Broadcast: Always evaluate the 0th expression
-        walkNode(node->as.let.exprs[0]);
-      } else {
-        // N-to-N: Evaluate the specifically matching expression
-        walkNode(node->as.let.exprs[i]);
+      for (int i = 0; i < node->as.let.nameCount; i++) {
+        if (current->scopeDepth > 0) {
+          if (i == 0) {
+            declareVariableToken(&node->as.let.names[0]);
+            markInitialized();
+          } else {
+            // Duplicate the value for each subsequent local variable
+            int sourceArg = current->localCount - 1;
+            emitGetLocal(sourceArg);
+            declareVariableToken(&node->as.let.names[i]);
+            markInitialized();
+          }
+        } else {
+          // Global variables
+          uint16_t globalName = identifierConstant(&node->as.let.names[i]);
+          emitByte(OP_DEFINE_GLOBAL);
+          emitByte((globalName >> 8) & 0xff);
+          emitByte(globalName & 0xff);
+          if (i == node->as.let.nameCount - 1) {
+            emitByte(OP_POP); // Clean up the single value on the last global
+          }
+        }
       }
+    } else {
+      // 1-to-1 Mapping Mode
+      for (int i = 0; i < node->as.let.nameCount; i++) {
+        walkNode(node->as.let.exprs[i]);
 
-      // Memory Storage Logic
-      if (current->scopeDepth > 0) {
-        declareVariableToken(&node->as.let.names[i]);
-        markInitialized();
-      } else {
-        uint16_t globalName = identifierConstant(&node->as.let.names[i]);
-        emitByte(OP_DEFINE_GLOBAL);
-        emitByte((globalName >> 8) & 0xff);
-        emitByte(globalName & 0xff);
-        emitByte(OP_POP);
+        if (current->scopeDepth > 0) {
+          declareVariableToken(&node->as.let.names[i]);
+          markInitialized();
+        } else {
+          uint16_t globalName = identifierConstant(&node->as.let.names[i]);
+          emitByte(OP_DEFINE_GLOBAL);
+          emitByte((globalName >> 8) & 0xff);
+          emitByte(globalName & 0xff);
+          emitByte(OP_POP);
+        }
       }
     }
     break;
@@ -603,32 +624,19 @@ static void walkNode(Node *node) {
     // --- 5. ASSIGNMENT ---
 
   case NODE_SET: {
-    // --- PHASE 1: Evaluate LHS Addresses ---
-    for (int i = 0; i < node->as.set.targetCount; i++) {
-      Node *target = node->as.set.targets[i];
+    if (node->as.set.targetCount == 1) {
+      // 1-to-1 Fast Path (No Scope Overhead)
+      Node *target = node->as.set.targets[0];
+
       if (target->type == NODE_SUBSCRIPT) {
         walkNode(target->as.subscript.left);
-        emitByte(OP_PUSH_SEQUENCE); // <--- TRACK IT!
+        emitByte(OP_PUSH_SEQUENCE);
         walkNode(target->as.subscript.index);
       } else if (target->type == NODE_PROPERTY) {
         walkNode(target->as.property.target);
       }
-    }
 
-    // --- PHASE 2: Evaluate RHS Values (Left-to-Right) ---
-    for (int i = 0; i < node->as.set.targetCount; i++) {
-      Node *expr = (node->as.set.valueCount == 1) ? node->as.set.values[0]
-                                                  : node->as.set.values[i];
-      walkNode(expr);
-      current->temporaries++; // <-- TRACK EACH EVALUATED VALUE ON THE STACK
-    }
-
-    current->temporaries -= node->as.set.targetCount;
-
-    // --- PHASE 3: Assign and Pop (Right-to-Left) ---
-    // Because values are piled up on the stack, the last value is at the top!
-    for (int i = node->as.set.targetCount - 1; i >= 0; i--) {
-      Node *target = node->as.set.targets[i];
+      walkNode(node->as.set.values[0]);
 
       if (target->type == NODE_VARIABLE) {
         int localArg = resolveLocal(current, &target->as.variable.name);
@@ -644,7 +652,6 @@ static void walkNode(Node *node) {
       } else if (target->type == NODE_SUBSCRIPT) {
         emitByte(OP_SET_SUBSCRIPT);
         emitByte(OP_POP);
-        // OP_POP_SEQUENCE removed! Sequence tracker popped implicitly.
       } else if (target->type == NODE_PROPERTY) {
         uint16_t nameConst = identifierConstant(&target->as.property.name);
         emitByte(OP_SET_PROPERTY);
@@ -652,8 +659,75 @@ static void walkNode(Node *node) {
         emitByte(nameConst & 0xff);
         emitByte(OP_POP);
       }
+      break;
     }
 
+    // MULTIPLE ASSIGNMENT PATH
+    {
+      beginScope();
+      int tempArgs[node->as.set.targetCount];
+
+      // --- PHASE 1: Evaluate RHS Values ---
+      if (node->as.set.valueCount == 1 && node->as.set.targetCount > 1) {
+        // N-to-1 Broadcast Mode (Optimized)
+        walkNode(node->as.set.values[0]); // Evaluate exactly once!
+        addLocal(syntheticToken(" set_val"));
+        markInitialized();
+        int sharedTemp = current->localCount - 1;
+        for (int i = 0; i < node->as.set.targetCount; i++) {
+          tempArgs[i] = sharedTemp;
+        }
+      } else {
+        // 1-to-1 Mapping Mode
+        for (int i = 0; i < node->as.set.targetCount; i++) {
+          walkNode(node->as.set.values[i]);
+          addLocal(syntheticToken(" set_val"));
+          markInitialized();
+          tempArgs[i] = current->localCount - 1;
+        }
+      }
+
+      // --- PHASE 2: Evaluate LHS Addresses and Assign (Left-to-Right) ---
+      for (int i = 0; i < node->as.set.targetCount; i++) {
+        Node *target = node->as.set.targets[i];
+
+        if (target->type == NODE_SUBSCRIPT) {
+          walkNode(target->as.subscript.left);
+          emitByte(OP_PUSH_SEQUENCE);
+          walkNode(target->as.subscript.index);
+        } else if (target->type == NODE_PROPERTY) {
+          walkNode(target->as.property.target);
+        }
+
+        // Fetch the evaluated RHS value for this specific target
+        emitGetLocal(tempArgs[i]);
+
+        // Assign!
+        if (target->type == NODE_VARIABLE) {
+          int localArg = resolveLocal(current, &target->as.variable.name);
+          if (localArg != -1) {
+            emitSetLocal(localArg);
+          } else {
+            uint16_t globalName = identifierConstant(&target->as.variable.name);
+            emitByte(OP_SET_GLOBAL);
+            emitByte((globalName >> 8) & 0xff);
+            emitByte(globalName & 0xff);
+          }
+          emitByte(OP_POP);
+        } else if (target->type == NODE_SUBSCRIPT) {
+          emitByte(OP_SET_SUBSCRIPT);
+          emitByte(OP_POP);
+        } else if (target->type == NODE_PROPERTY) {
+          uint16_t nameConst = identifierConstant(&target->as.property.name);
+          emitByte(OP_SET_PROPERTY);
+          emitByte((nameConst >> 8) & 0xff);
+          emitByte(nameConst & 0xff);
+          emitByte(OP_POP);
+        }
+      }
+
+      endScope();
+    }
     break;
   }
 

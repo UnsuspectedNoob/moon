@@ -31,7 +31,12 @@ static int groupingDepth = 0; // Tracks if we are inside () or []
 
 static int loopingDepth = 0;
 static bool isReservedKeyword(TokenType type);
+static bool isReservedOperatorKeyword(TokenType type);
 static Token makeHiddenToken(const char *text, int line);
+static bool registerVariableInTrie(const char *varName, int len);
+static bool parseSpacedIdentifier(const TokenType *delimiters, int delimiterCount,
+                                 const char *hintMessage, Token *outToken,
+                                 bool registerTrie);
 
 // --- ADD THESE TWO LINES ---
 static int parseDepth = 0;
@@ -532,18 +537,137 @@ static Node *number() {
   return newLiteralNode(NUMBER_VAL(value), parser.previous.line);
 }
 
-static Node *literal() {
-  int line = parser.previous.line;
-  switch (parser.previous.type) {
-  case TOKEN_FALSE:
-    return newLiteralNode(BOOL_VAL(false), line);
-  case TOKEN_TRUE:
-    return newLiteralNode(BOOL_VAL(true), line);
-  case TOKEN_NIL:
-    return newLiteralNode(NIL_VAL, line);
-  default:
-    return NULL;
+static bool isReservedKeyword(TokenType type) {
+  if (type >= TOKEN_ADD && type <= TOKEN_WITH)
+    return true;
+  return false;
+}
+
+static bool isReservedOperatorKeyword(TokenType type) {
+  if (type == TOKEN_FALSE || type == TOKEN_TRUE || type == TOKEN_NIL)
+    return false;
+  if (type >= TOKEN_ADD && type <= TOKEN_WITH)
+    return true;
+  return false;
+}
+
+static bool registerVariableInTrie(const char *varName, int len) {
+  const char *start = varName;
+  const char *end = varName + len;
+  const char *p = start;
+  while (p < end && *p != ' ')
+    p++;
+
+  TrieNode *node = startPhrase(start, (int)(p - start));
+  while (p < end) {
+    while (p < end && *p == ' ')
+      p++;
+    if (p >= end)
+      break;
+    const char *wordStart = p;
+    while (p < end && *p != ' ')
+      p++;
+    node = addLabelBranch(node, wordStart, (int)(p - wordStart));
   }
+  return finalizePhrase(node, varName, TERMINAL_VARIABLE);
+}
+
+static bool parseSpacedIdentifier(const TokenType *delimiters, int delimiterCount,
+                                 const char *hintMessage, Token *outToken,
+                                 bool registerTrie) {
+  Token firstToken = parser.current;
+  int line = firstToken.line;
+
+  if (check(TOKEN_EOF) || check(TOKEN_NEWLINE)) {
+    errorAt(&parser.current, ERR_SYNTAX, "I was expecting a variable name here.",
+            hintMessage ? hintMessage : "Provide a valid variable name.");
+    return false;
+  }
+  for (int i = 0; i < delimiterCount; i++) {
+    if (check(delimiters[i])) {
+      errorAt(&parser.current, ERR_SYNTAX, "I was expecting a variable name here.",
+              hintMessage ? hintMessage : "Provide a valid variable name.");
+      return false;
+    }
+  }
+
+  if (!check(TOKEN_IDENTIFIER) && !check(TOKEN_FALSE) && !check(TOKEN_TRUE) &&
+      !check(TOKEN_NIL)) {
+    errorAt(&parser.current, ERR_SYNTAX, "I was expecting a variable name here.",
+            hintMessage ? hintMessage : "Provide a valid variable name.");
+    return false;
+  }
+
+  advance();
+  Token rootToken = parser.previous;
+
+  char mangled[1024] = {0};
+  int mangledLen = rootToken.length;
+  if (mangledLen >= (int)sizeof(mangled))
+    mangledLen = sizeof(mangled) - 1;
+  strncpy(mangled, rootToken.start, mangledLen);
+  mangled[mangledLen] = '\0';
+
+  int wordCount = 1;
+  bool containsOperatorKeyword = false;
+  Token badKeyword;
+
+  while (true) {
+    if (check(TOKEN_EOF) || check(TOKEN_NEWLINE))
+      break;
+
+    bool isDelimiter = false;
+    for (int i = 0; i < delimiterCount; i++) {
+      if (check(delimiters[i])) {
+        isDelimiter = true;
+        break;
+      }
+    }
+    if (isDelimiter)
+      break;
+
+    if (isReservedOperatorKeyword(parser.current.type)) {
+      containsOperatorKeyword = true;
+      badKeyword = parser.current;
+    }
+
+    advance();
+    Token nextWord = parser.previous;
+    wordCount++;
+
+    if (mangledLen + 1 + nextWord.length < (int)sizeof(mangled)) {
+      mangled[mangledLen++] = ' ';
+      strncpy(mangled + mangledLen, nextWord.start, nextWord.length);
+      mangledLen += nextWord.length;
+      mangled[mangledLen] = '\0';
+    }
+  }
+
+  if (wordCount == 1) {
+    if (rootToken.type != TOKEN_IDENTIFIER) {
+      errorAt(&rootToken, ERR_SYNTAX,
+              "Reserved keyword cannot be used as a variable name.",
+              "You cannot use built-in keywords as single-word variable names.");
+      return false;
+    }
+  } else {
+    if (containsOperatorKeyword) {
+      errorAt(&badKeyword, ERR_SYNTAX,
+              "Reserved keyword used inside variable name.",
+              "You cannot use reserved keywords (like 'and', 'or', 'is') inside "
+              "spaced variable names. They are only allowed in phrasal functions.");
+      return false;
+    }
+    if (registerTrie) {
+      registerVariableInTrie(mangled, mangledLen);
+    }
+  }
+
+  outToken->type = TOKEN_IDENTIFIER;
+  outToken->start = my_strdup(mangled);
+  outToken->length = mangledLen;
+  outToken->line = line;
+  return true;
 }
 
 static Node *implicitIt() {
@@ -863,6 +987,42 @@ static Node *parsePhrasalCall(TrieNode *startNode, Token rootToken,
   return node;
 }
 
+static Node *literal() {
+  int line = parser.previous.line;
+  Token rootToken = parser.previous;
+
+  char rootWord[256] = {0};
+  snprintf(rootWord, sizeof(rootWord), "%.*s", rootToken.length,
+           rootToken.start);
+
+  TrieNode *rootNode = getSignatureTrie(rootWord);
+  if (rootNode != NULL) {
+    Scanner savedScanner = scanner;
+    Parser savedParser = parser;
+
+    if (matchSignatureLookahead(rootNode)) {
+      Node *phrasal = parsePhrasalCall(rootNode, rootToken, false, NULL);
+      if (phrasal != NULL) {
+        return phrasal;
+      }
+    }
+
+    scanner = savedScanner;
+    parser = savedParser;
+  }
+
+  switch (parser.previous.type) {
+  case TOKEN_FALSE:
+    return newLiteralNode(BOOL_VAL(false), line);
+  case TOKEN_TRUE:
+    return newLiteralNode(BOOL_VAL(true), line);
+  case TOKEN_NIL:
+    return newLiteralNode(NIL_VAL, line);
+  default:
+    return NULL;
+  }
+}
+
 static Node *variable() {
   Token rootToken = parser.previous;
 
@@ -941,6 +1101,22 @@ static Node *explicitSticky() {
 
 static Node *unary() {
   Token opToken = parser.previous;
+
+  if (opToken.type == TOKEN_NOT) {
+    TrieNode *rootNode = getSignatureTrie("not");
+    if (rootNode != NULL) {
+      Scanner savedScanner = scanner;
+      Parser savedParser = parser;
+      if (matchSignatureLookahead(rootNode)) {
+        Node *phrasal = parsePhrasalCall(rootNode, opToken, false, NULL);
+        if (phrasal != NULL)
+          return phrasal;
+      }
+      scanner = savedScanner;
+      parser = savedParser;
+    }
+  }
+
   Node *right = parsePrecedence(PREC_UNARY);
   return newUnaryNode(opToken, right, opToken.line);
 }
@@ -1447,19 +1623,25 @@ static Node *listComprehension(int line) {
   if (check(TOKEN_EACH))
     advance();
 
-  consumeHint(TOKEN_IDENTIFIER, ERR_SYNTAX,
-              "I was expecting a variable name here.",
-              "Provide a name for your loop iterator.");
-  Token iterator = parser.previous;
+  TokenType iterDelims[] = {TOKEN_IN, TOKEN_FROM, TOKEN_COMMA};
+  Token iterator;
+  if (!parseSpacedIdentifier(
+          iterDelims, 3, "Provide a name for your loop iterator.",
+          &iterator, true)) {
+    return NULL;
+  }
 
   Token indexVar;
   bool hasIndex = false;
   if (match(TOKEN_COMMA)) {
     ignoreNewlines();
-    consumeHint(TOKEN_IDENTIFIER, ERR_SYNTAX,
-                "I was expecting an index variable name.",
-                "Provide a name for the index variable after the comma.");
-    indexVar = parser.previous;
+    TokenType indexDelims[] = {TOKEN_IN, TOKEN_FROM};
+    if (!parseSpacedIdentifier(
+            indexDelims, 2,
+            "Provide a name for the index variable after the comma.",
+            &indexVar, true)) {
+      return NULL;
+    }
     hasIndex = true;
   }
 
@@ -1497,19 +1679,25 @@ static Node *dictComprehension(int line) {
   if (check(TOKEN_EACH))
     advance();
 
-  consumeHint(TOKEN_IDENTIFIER, ERR_SYNTAX,
-              "I was expecting a variable name here.",
-              "Provide a name for your loop iterator.");
-  Token iterator = parser.previous;
+  TokenType iterDelims[] = {TOKEN_IN, TOKEN_FROM, TOKEN_COMMA};
+  Token iterator;
+  if (!parseSpacedIdentifier(
+          iterDelims, 3, "Provide a name for your loop iterator.",
+          &iterator, true)) {
+    return NULL;
+  }
 
   Token indexVar;
   bool hasIndex = false;
   if (match(TOKEN_COMMA)) {
     ignoreNewlines();
-    consumeHint(TOKEN_IDENTIFIER, ERR_SYNTAX,
-                "I was expecting an index variable name.",
-                "Provide a name for the index variable after the comma.");
-    indexVar = parser.previous;
+    TokenType indexDelims[] = {TOKEN_IN, TOKEN_FROM};
+    if (!parseSpacedIdentifier(
+            indexDelims, 2,
+            "Provide a name for the index variable after the comma.",
+            &indexVar, true)) {
+      return NULL;
+    }
     hasIndex = true;
   }
 
@@ -1974,20 +2162,27 @@ static Node *forStatement() {
   if (check(TOKEN_EACH))
     advance();
 
-  Token iteratorName = parser.current;
-  consumeHint(TOKEN_IDENTIFIER, ERR_SYNTAX,
-              "I was expecting a variable name here.",
-              "Provide a valid name for your loop iterator (e.g., 'for each "
-              "item in list:').");
+  TokenType iterDelims[] = {TOKEN_IN, TOKEN_FROM, TOKEN_COMMA};
+  Token iteratorName;
+  if (!parseSpacedIdentifier(
+          iterDelims, 3,
+          "Provide a valid name for your loop iterator (e.g., 'for each "
+          "item in list:').",
+          &iteratorName, true)) {
+    return NULL;
+  }
 
   // --- NEW: GRAB THE COMMA! ---
   Token indexVar;
   bool hasIndex = false;
   if (match(TOKEN_COMMA)) {
-    consumeHint(TOKEN_IDENTIFIER, ERR_SYNTAX,
-                "I was expecting an index/value variable name.",
-                "Provide a name for the second variable after the comma.");
-    indexVar = parser.previous;
+    TokenType indexDelims[] = {TOKEN_IN, TOKEN_FROM};
+    if (!parseSpacedIdentifier(
+            indexDelims, 2,
+            "Provide a name for the second variable after the comma.",
+            &indexVar, true)) {
+      return NULL;
+    }
     hasIndex = true;
   }
   // ----------------------------
@@ -2016,11 +2211,21 @@ static Node *forStatement() {
 }
 
 static Node *parseLValue() {
-  // Base Case: The root must be an identifier
-  consumeHint(
-      TOKEN_IDENTIFIER, ERR_SYNTAX,
-      "You started an assignment but didn't tell me what variable to update.",
-      "Provide a target variable. For example: 'set score to 10'.");
+  // Base Case: The root must be an identifier or start of a variable
+  Token rootToken = parser.current;
+  char rootWord[256] = {0};
+  snprintf(rootWord, sizeof(rootWord), "%.*s", rootToken.length,
+           rootToken.start);
+  TrieNode *rootNode = getSignatureTrie(rootWord);
+
+  if (check(TOKEN_IDENTIFIER) || rootNode != NULL) {
+    advance();
+  } else {
+    consumeHint(
+        TOKEN_IDENTIFIER, ERR_SYNTAX,
+        "You started an assignment but didn't tell me what variable to update.",
+        "Provide a target variable. For example: 'set score to 10'.");
+  }
 
   Node *lvalue = variable();
 
@@ -2433,9 +2638,13 @@ static Node *typeDeclaration() {
           int segmentArity = 0;
           if (!check(TOKEN_RIGHT_PAREN)) {
             do {
-              consumeHint(TOKEN_IDENTIFIER, ERR_SYNTAX, "Expected param name.",
-                          "");
-              writeTokenArray(&parameters, parser.previous);
+              TokenType paramDelims[] = {TOKEN_COLON, TOKEN_COMMA, TOKEN_RIGHT_PAREN};
+              Token paramName;
+              if (!parseSpacedIdentifier(paramDelims, 3, "Expected param name.",
+                                         &paramName, true)) {
+                break;
+              }
+              writeTokenArray(&parameters, paramName);
               if (match(TOKEN_COLON)) {
                 ignoreNewlines();
                 writeNodeArray(&paramTypes, parseTypeAnnotation());
@@ -2805,10 +3014,14 @@ static Node *loadStatement() {
               "The load statement requires an alias (e.g., load \"math.moon\" "
               "as math).");
 
-  consumeHint(
-      TOKEN_IDENTIFIER, ERR_SYNTAX, "I was expecting a variable name here.",
-      "The load statement needs an identifier to assign the module to.");
-  Token aliasToken = parser.previous;
+  TokenType aliasDelims[] = {TOKEN_NEWLINE, TOKEN_EOF, TOKEN_IF, TOKEN_UNLESS};
+  Token aliasToken;
+  if (!parseSpacedIdentifier(
+          aliasDelims, 4,
+          "The load statement needs an identifier to assign the module to.",
+          &aliasToken, true)) {
+    return NULL;
+  }
 
   Node *loadExpr = newLoadNode(pathToken, line);
 
@@ -2991,39 +3204,6 @@ static Node *parseTypeAnnotation() {
   return baseType; // Just a normal, single type
 }
 
-static bool isReservedKeyword(TokenType type) {
-  if (type >= TOKEN_AND && type <= TOKEN_WITH)
-    return true;
-  if (type == TOKEN_IS || type == TOKEN_TO || type == TOKEN_BE)
-    return true;
-  if (type == TOKEN_LET || type == TOKEN_IF || type == TOKEN_ELSE)
-    return true;
-  if (type == TOKEN_FOR || type == TOKEN_WHILE)
-    return true;
-  return false;
-}
-
-static bool registerVariableInTrie(const char *varName, int len) {
-  const char *start = varName;
-  const char *end = varName + len;
-  const char *p = start;
-  while (p < end && *p != ' ')
-    p++;
-
-  TrieNode *node = startPhrase(start, (int)(p - start));
-  while (p < end) {
-    while (p < end && *p == ' ')
-      p++;
-    if (p >= end)
-      break;
-    const char *wordStart = p;
-    while (p < end && *p != ' ')
-      p++;
-    node = addLabelBranch(node, wordStart, (int)(p - wordStart));
-  }
-  return finalizePhrase(node, varName, TERMINAL_VARIABLE);
-}
-
 static Node *letDeclaration() {
   int line = parser.previous.line;
 
@@ -3059,14 +3239,23 @@ static Node *letDeclaration() {
               "parentheses.");
     } else {
       do {
-        consumeHint(TOKEN_IDENTIFIER, ERR_SYNTAX,
-                    "You opened a parameter definition but forgot to name the "
-                    "parameter.",
-                    "Give the parameter a name inside the parentheses. (e.g., "
-                    "'(age: Number)')");
-        writeTokenArray(&parameters, parser.previous);
+        TokenType paramDelims[] = {TOKEN_COLON, TOKEN_COMMA, TOKEN_RIGHT_PAREN};
+        Token paramName;
+        if (!parseSpacedIdentifier(
+                paramDelims, 3,
+                "Give the parameter a name inside the parentheses. (e.g., "
+                "'(age: Number)')",
+                &paramName, true)) {
+          free(mangled);
+          free(mangledVar);
+          freeTokenArray(&names);
+          freeTokenArray(&parameters);
+          freeNodeArray(&paramTypes);
+          return NULL;
+        }
+        writeTokenArray(&parameters, paramName);
         if (leadingArity == 0)
-          receiverName = parser.previous;
+          receiverName = paramName;
 
         if (match(TOKEN_COLON)) {
           ignoreNewlines();
@@ -3147,7 +3336,8 @@ static Node *letDeclaration() {
     sprintf(buf, "$%d", leadingArity);
     strcat(mangled, buf);
 
-  } else if (match(TOKEN_IDENTIFIER)) {
+  } else if (check(TOKEN_IDENTIFIER) || check(TOKEN_FALSE) || check(TOKEN_TRUE) || check(TOKEN_NIL)) {
+    advance();
     rootName = parser.previous;
     writeTokenArray(&names, rootName);
     strncat(mangled, rootName.start, rootName.length);
@@ -3173,7 +3363,7 @@ static Node *letDeclaration() {
   }
 
   bool lastWasLabel = true;
-  bool containsKeyword = isReservedKeyword(rootName.type);
+  bool containsKeyword = isReservedOperatorKeyword(rootName.type);
   Token firstKeyword = rootName;
 
   while (!check(TOKEN_BE) && !check(TOKEN_EQUAL) && !check(TOKEN_COMMA) &&
@@ -3198,12 +3388,21 @@ static Node *letDeclaration() {
       int segmentArity = 0;
       if (!check(TOKEN_RIGHT_PAREN)) {
         do {
-          consumeHint(TOKEN_IDENTIFIER, ERR_SYNTAX,
-                      "You opened a parameter definition but forgot to "
-                      "name the parameter.",
-                      "Give the parameter a name inside the parentheses. "
-                      "(e.g., '(age: Number)')");
-          writeTokenArray(&parameters, parser.previous);
+          TokenType paramDelims[] = {TOKEN_COLON, TOKEN_COMMA, TOKEN_RIGHT_PAREN};
+          Token paramName;
+          if (!parseSpacedIdentifier(
+                  paramDelims, 3,
+                  "Give the parameter a name inside the parentheses. "
+                  "(e.g., '(age: Number)')",
+                  &paramName, true)) {
+            free(mangled);
+            free(mangledVar);
+            freeTokenArray(&names);
+            freeTokenArray(&parameters);
+            freeNodeArray(&paramTypes);
+            return NULL;
+          }
+          writeTokenArray(&parameters, paramName);
 
           if (match(TOKEN_COLON)) {
             ignoreNewlines();
@@ -3235,7 +3434,7 @@ static Node *letDeclaration() {
       strcat(mangled, buf);
       currentNode = addArgumentBranch(currentNode, segmentArity, false);
     } else {
-      if (!containsKeyword && isReservedKeyword(parser.current.type)) {
+      if (!containsKeyword && isReservedOperatorKeyword(parser.current.type)) {
         containsKeyword = true;
         firstKeyword = parser.current;
       }
@@ -3288,70 +3487,13 @@ static Node *letDeclaration() {
         advance();
         break;
       }
-      if (isReservedKeyword(parser.current.type)) {
-        errorAt(&parser.current, ERR_SYNTAX,
-                "Reserved keyword used inside variable name.",
-                "You cannot use reserved keywords (like 'and', 'or', 'is') inside "
-                "spaced variable names. They are only allowed in phrasal functions.");
-        advance();
+      TokenType varDelims[] = {TOKEN_BE, TOKEN_EQUAL, TOKEN_COMMA, TOKEN_COLON};
+      Token nextVarTok;
+      if (!parseSpacedIdentifier(varDelims, 4, "e.g., 'let a, b be 1, 2'",
+                                 &nextVarTok, false)) {
         break;
       }
-      consumeHint(TOKEN_IDENTIFIER, ERR_SYNTAX,
-                  "I was expecting a variable name here.",
-                  "e.g., 'let a, b be 1, 2'");
-      Token subRoot = parser.previous;
-      int subCap = 128;
-      char *subVar = calloc(1, subCap);
-      if ((int)subRoot.length + 1 >= subCap) {
-        subCap = subRoot.length + 16;
-        subVar = realloc(subVar, subCap);
-      }
-      strncat(subVar, subRoot.start, subRoot.length);
-
-      while (!check(TOKEN_BE) && !check(TOKEN_EQUAL) && !check(TOKEN_COMMA) &&
-             !check(TOKEN_COLON) && !check(TOKEN_EOF) && !check(TOKEN_NEWLINE)) {
-        if (check(TOKEN_LEFT_PAREN)) {
-          errorAt(&parser.current, ERR_SYNTAX,
-                  "Variables cannot have arguments.",
-                  "You used parentheses in a variable declaration list.");
-          advance();
-          break;
-        }
-        if (isReservedKeyword(parser.current.type)) {
-          errorAt(&parser.current, ERR_SYNTAX,
-                  "Reserved keyword used inside variable name.",
-                  "You cannot use reserved keywords (like 'and', 'or', 'is') inside "
-                  "spaced variable names. They are only allowed in phrasal functions.");
-          advance();
-          break;
-        }
-        if (!check(TOKEN_IDENTIFIER)) {
-          errorAt(&parser.current, ERR_SYNTAX,
-                  "I was expecting a variable name here.",
-                  "e.g., 'let first name, last name be ...'");
-          advance();
-          break;
-        }
-
-        advance();
-        Token labelTok = parser.previous;
-        int curLen = strlen(subVar);
-        if (curLen + labelTok.length + 5 >= subCap) {
-          subCap *= 2;
-          subVar = realloc(subVar, subCap);
-        }
-        strcat(subVar, " ");
-        strncat(subVar, labelTok.start, labelTok.length);
-      }
-
-      Token nextVarTok = {
-          .type = TOKEN_IDENTIFIER,
-          .start = my_strdup(subVar),
-          .length = strlen(subVar),
-          .line = subRoot.line,
-      };
       writeTokenArray(&names, nextVarTok);
-      free(subVar);
     }
   }
 
@@ -3367,6 +3509,13 @@ static Node *letDeclaration() {
       errorAt(&parser.previous, ERR_SYNTAX, "Variables cannot have arguments.",
               "You used parentheses, but ended with 'be'. Phrases must end "
               "with ':'.");
+    }
+
+    if (names.count == 1 && rootName.type != TOKEN_IDENTIFIER &&
+        strchr(mangledVar, ' ') == NULL) {
+      errorAt(&rootName, ERR_SYNTAX,
+              "Reserved keyword cannot be used as a variable name.",
+              "You cannot use built-in keywords as single-word variable names.");
     }
 
     if (containsKeyword) {
@@ -3540,11 +3689,15 @@ static Node *parsePropertySignatureBody(Token receiverName, Node *receiverType,
         int segmentArity = 0;
         if (!check(TOKEN_RIGHT_PAREN)) {
           do {
-            consumeHint(TOKEN_IDENTIFIER, ERR_SYNTAX,
-                        "You opened a parameter definition but forgot to name "
-                        "the parameter.",
-                        "Give the parameter a name inside the parentheses.");
-            writeTokenArray(&parameters, parser.previous);
+            TokenType paramDelims[] = {TOKEN_COLON, TOKEN_COMMA, TOKEN_RIGHT_PAREN};
+            Token paramName;
+            if (!parseSpacedIdentifier(
+                    paramDelims, 3,
+                    "Give the parameter a name inside the parentheses.",
+                    &paramName, true)) {
+              break;
+            }
+            writeTokenArray(&parameters, paramName);
 
             if (match(TOKEN_COLON)) {
               ignoreNewlines();

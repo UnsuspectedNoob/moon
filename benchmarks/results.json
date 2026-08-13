@@ -1,0 +1,152 @@
+{
+  "fib": {
+    "name": "Recursive Fibonacci (n=32)",
+    "description": "Deep call stack, frame transitions & integer math",
+    "runtimes": {
+      "MOON": {
+        "avg_time_sec": 0.5905801314178721,
+        "stdev_time_sec": 0.05221299564750145,
+        "avg_mem_kb": 8684,
+        "avg_mem_mb": 8.48046875
+      },
+      "CPython": {
+        "avg_time_sec": 0.6824857334223842,
+        "stdev_time_sec": 0.1452601557316071,
+        "avg_mem_kb": 9660,
+        "avg_mem_mb": 9.43359375
+      },
+      "Lua": {
+        "avg_time_sec": 0.4552874840030979,
+        "stdev_time_sec": 0.08140377545654806,
+        "avg_mem_kb": 9660,
+        "avg_mem_mb": 9.43359375
+      },
+      "NodeJS": {
+        "avg_time_sec": 0.10392322771284464,
+        "stdev_time_sec": 0.023467763373188344,
+        "avg_mem_kb": 56369.71428571428,
+        "avg_mem_mb": 55.048549107142854
+      }
+    }
+  },
+  "sieve": {
+    "name": "Sieve of Eratosthenes (n=100k)",
+    "description": "Dynamic array indexing & nested loop filtering",
+    "runtimes": {
+      "MOON": {
+        "avg_time_sec": 0.05220805242424831,
+        "stdev_time_sec": 0.015026033820145314,
+        "avg_mem_kb": 8684,
+        "avg_mem_mb": 8.48046875
+      },
+      "CPython": {
+        "avg_time_sec": 0.08255435713467055,
+        "stdev_time_sec": 0.02010494615760879,
+        "avg_mem_kb": 10165.142857142857,
+        "avg_mem_mb": 9.926897321428571
+      },
+      "Lua": {
+        "avg_time_sec": 0.02003562742278778,
+        "stdev_time_sec": 0.0012163509924005018,
+        "avg_mem_kb": 9684.57142857143,
+        "avg_mem_mb": 9.457589285714286
+      },
+      "NodeJS": {
+        "avg_time_sec": 0.0640638147264586,
+        "stdev_time_sec": 0.006411433542021819,
+        "avg_mem_kb": 58181.71428571428,
+        "avg_mem_mb": 56.818080357142854
+      }
+    }
+  },
+  "binarytrees": {
+    "name": "Binary Tree Alloc (depth=12)",
+    "description": "Object instantiation, heap allocations & recursive tree walk",
+    "runtimes": {
+      "MOON": {
+        "avg_time_sec": 0.017338064723714654,
+        "stdev_time_sec": 0.011538687439112159,
+        "avg_mem_kb": 8691.42857142857,
+        "avg_mem_mb": 8.487723214285714
+      },
+      "CPython": {
+        "avg_time_sec": 0.025073574847608273,
+        "stdev_time_sec": 0.0014437648211649509,
+        "avg_mem_kb": 10529.714285714286,
+        "avg_mem_mb": 10.282924107142858
+      },
+      "Lua": {
+        "avg_time_sec": 0.007350938003842852,
+        "stdev_time_sec": 0.00021686094594377525,
+        "avg_mem_kb": 9668,
+        "avg_mem_mb": 9.44140625
+      },
+      "NodeJS": {
+        "avg_time_sec": 0.03055590228177607,
+        "stdev_time_sec": 0.002004859960759171,
+        "avg_mem_kb": 51509.142857142855,
+        "avg_mem_mb": 50.30189732142857
+      }
+    }
+  },
+  "nqueens": {
+    "name": "N-Queens Backtracking (n=10)",
+    "description": "Branching exploration & constraint validation",
+    "runtimes": {
+      "MOON": {
+        "avg_time_sec": 0.16524353299090372,
+        "stdev_time_sec": 0.003551974744825283,
+        "avg_mem_kb": 8692,
+        "avg_mem_mb": 8.48828125
+      },
+      "CPython": {
+        "avg_time_sec": 0.1811177567163083,
+        "stdev_time_sec": 0.014773600390148278,
+        "avg_mem_kb": 9672,
+        "avg_mem_mb": 9.4453125
+      },
+      "Lua": {
+        "avg_time_sec": 0.14256275757881148,
+        "stdev_time_sec": 0.023320149158501807,
+        "avg_mem_kb": 9690.285714285714,
+        "avg_mem_mb": 9.463169642857142
+      },
+      "NodeJS": {
+        "avg_time_sec": 0.037393322438999475,
+        "stdev_time_sec": 0.0016661331330443774,
+        "avg_mem_kb": 57083.42857142857,
+        "avg_mem_mb": 55.745535714285715
+      }
+    }
+  },
+  "spectralnorm": {
+    "name": "Spectral Norm (n=300)",
+    "description": "Floating-point arithmetic & tight inner loop dispatch",
+    "runtimes": {
+      "MOON": {
+        "avg_time_sec": 0.01589202055973666,
+        "stdev_time_sec": 0.0027385316283945246,
+        "avg_mem_kb": 8696.57142857143,
+        "avg_mem_mb": 8.492745535714286
+      },
+      "CPython": {
+        "avg_time_sec": 0.05398666570960943,
+        "stdev_time_sec": 0.013614066455660333,
+        "avg_mem_kb": 9881.142857142857,
+        "avg_mem_mb": 9.649553571428571
+      },
+      "Lua": {
+        "avg_time_sec": 0.020317036442325583,
+        "stdev_time_sec": 0.01063342298897852,
+        "avg_mem_kb": 9694.285714285714,
+        "avg_mem_mb": 9.467075892857142
+      },
+      "NodeJS": {
+        "avg_time_sec": 0.030500505992677063,
+        "stdev_time_sec": 0.0005120801118247638,
+        "avg_mem_kb": 57096,
+        "avg_mem_mb": 55.7578125
+      }
+    }
+  }
+}
