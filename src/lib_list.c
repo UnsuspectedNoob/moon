@@ -165,6 +165,14 @@ static Value parseBaseNative(int argCount, Value *args) {
   return NIL_VAL;
 }
 
+static Value lengthListNative(int argCount, Value *args) {
+  if (argCount != 1) return NIL_VAL;
+  if (!IS_LIST(args[0])) return NIL_VAL;
+
+  ObjList *list = AS_LIST(args[0]);
+  return NUMBER_VAL((double)list->count);
+}
+
 // --- THE HANDSHAKE ---
 
 void registerListLibrary() {
@@ -181,4 +189,6 @@ void registerListLibrary() {
                   vm.numberType);
   REGISTER_PHRASE(NULL, "index", "of,$1,in,$1", 2, "index#of$1in$1",
                   indexOfNative, vm.anyType, vm.listType);
+  REGISTER_PHRASE(NULL, "length", "of,$1", 1, "length#of$1",
+                  lengthListNative, vm.listType);
 }

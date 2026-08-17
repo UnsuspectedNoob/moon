@@ -839,15 +839,17 @@ Natives are registered into the Signature Trie and Global Scope during VM boot:
 - `clock` $\to$ `clock`: Returns high-resolution seconds elapsed.
 - `memory` $\to$ `memory`: Returns dictionary containing memory metrics (`used`, `limit`, object counts).
 - `gc` $\to$ `gc`: Forces a garbage collection cycle and returns reclaimed byte count.
+- `length of (seq)` $\to$ `length#of$1`: Returns the element count of a List, Dict, or String. (Note: Defined across `lib_core`, `lib_list`, and `lib_string` utilizing multiple dispatch).
 
 #### String (`lib_string.c`)
 - `uppercase (str)` $\to$ `uppercase$1`
 - `lowercase (str)` $\to$ `lowercase$1`
 - `trim (str)` $\to$ `trim$1`
 - `split (str) by (delim)` $\to$ `split$1by$1` (UTF-8 multi-byte character boundary aware).
+- `reverse (seq)` $\to$ `reverse$1` (UTF-8 boundary aware reversal for strings).
 
 #### List (`lib_list.c`)
-- `reverse (list)` $\to$ `reverse$1`
+- `reverse (seq)` $\to$ `reverse$1` (In-place copy reversal for lists).
 - `join (list) with (delim)` $\to$ `join$1with$1`
 - `pop from (list)` $\to$ `pop#from$1`
 - `shift from (list)` $\to$ `shift#from$1` (Hardware-accelerated `memmove`).

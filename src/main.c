@@ -19,37 +19,34 @@ bool isReplMode = false;
 // --- THE SMART PROMPT CALCULATOR ---
 static int calculateBlockDepth(const char *source) {
   initScanner(source, 1);
-  int depth = 0;
+  int blockDepth = 0;
+  int bracketDepth = 0;
+  int braceDepth = 0;
   Token token = scanToken();
 
   while (token.type != TOKEN_EOF) {
-    // Openers
-    if (token.type == TOKEN_LEFT_BRACE || token.type == TOKEN_LEFT_BRACKET) {
-      depth++;
+    if (token.type == TOKEN_LEFT_BRACE) braceDepth++;
+    else if (token.type == TOKEN_RIGHT_BRACE) braceDepth--;
+    else if (token.type == TOKEN_LEFT_BRACKET) bracketDepth++;
+    else if (token.type == TOKEN_RIGHT_BRACKET) bracketDepth--;
+    else if (token.type == TOKEN_END) {
+      if (bracketDepth == 0) {
+        blockDepth--;
+      }
     }
-
-    // Closers
-    else if (token.type == TOKEN_RIGHT_BRACE ||
-             token.type == TOKEN_RIGHT_BRACKET || token.type == TOKEN_END) {
-      depth--;
-    }
-
-    // The Colon Rule
     else if (token.type == TOKEN_COLON) {
-      // In MOON, if a colon is the last meaningful character on a line, it
-      // opens a block!
+      // The Colon Rule
       const char *p = scanner.current;
-      while (*p == ' ' || *p == '\t' || *p == '\r')
-        p++;                                       // Skip whitespace
-      if (*p == '\n' || *p == '\0' || *p == '#') { // Hit a newline or comment!
-        depth++;
+      while (*p == ' ' || *p == '\t' || *p == '\r') p++;
+      if (*p == '\n' || *p == '\0' || *p == '#') {
+        blockDepth++;
       }
     }
     token = scanToken();
   }
 
-  // Never return negative depth, even if they type an orphan 'end'
-  return depth < 0 ? 0 : depth;
+  int totalDepth = blockDepth + bracketDepth + braceDepth;
+  return totalDepth < 0 ? 0 : totalDepth;
 }
 
 static void repl() {

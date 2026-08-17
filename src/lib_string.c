@@ -130,6 +130,60 @@ static Value splitNative(int argCount, Value *args) {
   return OBJ_VAL(list);
 }
 
+static Value lengthStringNative(int argCount, Value *args) {
+  if (argCount != 1) return NIL_VAL;
+  if (!IS_STRING(args[0])) return NIL_VAL;
+
+  ObjString *str = AS_STRING(args[0]);
+  flattenString(str);
+  
+  // Return character count (UTF-8 aware) instead of just byte length
+  int charCount = 0;
+  int i = 0;
+  while (i < str->length) {
+    int charLen = 1;
+    unsigned char c = str->chars[i];
+    if ((c & 0xE0) == 0xC0) charLen = 2;
+    else if ((c & 0xF0) == 0xE0) charLen = 3;
+    else if ((c & 0xF8) == 0xF0) charLen = 4;
+    
+    if (i + charLen > str->length) charLen = str->length - i;
+    i += charLen;
+    charCount++;
+  }
+  
+  return NUMBER_VAL((double)charCount);
+}
+
+static Value reverseStringNative(int argCount, Value *args) {
+  if (argCount != 1) return NIL_VAL;
+  if (!IS_STRING(args[0])) return NIL_VAL;
+
+  ObjString *str = AS_STRING(args[0]);
+  flattenString(str);
+
+  char *heapChars = ALLOCATE(char, str->length + 1);
+  int i = 0;
+  int destCursor = str->length;
+
+  while (i < str->length) {
+    int charLen = 1;
+    unsigned char c = str->chars[i];
+    if ((c & 0xE0) == 0xC0) charLen = 2;
+    else if ((c & 0xF0) == 0xE0) charLen = 3;
+    else if ((c & 0xF8) == 0xF0) charLen = 4;
+
+    if (i + charLen > str->length) charLen = str->length - i;
+
+    destCursor -= charLen;
+    memcpy(heapChars + destCursor, str->chars + i, charLen);
+    i += charLen;
+  }
+
+  heapChars[str->length] = '\0';
+  return OBJ_VAL(takeString(heapChars, str->length));
+}
+
 // --- THE HANDSHAKE ---
 
 void registerStringLibrary() {
@@ -137,4 +191,6 @@ void registerStringLibrary() {
   REGISTER_PHRASE(NULL, "lowercase", "$1", 1, "lowercase$1", lowerNative, vm.stringType);
   REGISTER_PHRASE(NULL, "trim", "$1", 1, "trim$1", trimNative, vm.stringType);
   REGISTER_PHRASE(NULL, "split", "$1,by,$1", 2, "split$1by$1", splitNative, vm.stringType, vm.stringType);
+  REGISTER_PHRASE(NULL, "length", "of,$1", 1, "length#of$1", lengthStringNative, vm.stringType);
+  REGISTER_PHRASE(NULL, "reverse", "$1", 1, "reverse$1", reverseStringNative, vm.stringType);
 }

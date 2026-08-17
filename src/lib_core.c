@@ -153,6 +153,14 @@ static Value gcNative(int argCount, Value *args) {
   return NUMBER_VAL((double)(before - after));
 }
 
+static Value lengthDictNative(int argCount, Value *args) {
+  if (argCount != 1) return NIL_VAL;
+  if (!IS_DICT(args[0])) return NIL_VAL;
+
+  ObjDict *dict = AS_DICT(args[0]);
+  return NUMBER_VAL((double)dict->fields.count);
+}
+
 // The Handshake
 void registerCoreLibrary() {
   REGISTER_PHRASE(NULL, "show", "$1", 1, "show$1", showNative, vm.anyType);
@@ -160,4 +168,5 @@ void registerCoreLibrary() {
   REGISTER_PHRASE(NULL, "clock", NULL, 0, "clock", clockNative);
   REGISTER_PHRASE(NULL, "memory", NULL, 0, "memory", memoryNative);
   REGISTER_PHRASE(NULL, "gc", NULL, 0, "gc", gcNative);
+  REGISTER_PHRASE(NULL, "length", "of,$1", 1, "length#of$1", lengthDictNative, vm.dictType);
 }

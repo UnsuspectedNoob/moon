@@ -1775,6 +1775,7 @@ Table 3.6: Standard Library Module Function Registrations
 │            │ clock                         │ Returns high-resolution monotonic wall time (s) │
 │            │ memory                        │ Returns dictionary of heap allocation metrics   │
 │            │ gc                            │ Triggers manual GC cycle; returns bytes freed   │
+│            │ length#of$1                   │ Returns element count of List, Dict, or String  │
 ├────────────┼───────────────────────────────┼─────────────────────────────────────────────────┤
 │ Math       │ sin$1                         │ Trigonometric sine computation (radians)        │
 │            │ cos$1                         │ Trigonometric cosine computation (radians)      │
@@ -1787,6 +1788,7 @@ Table 3.6: Standard Library Module Function Registrations
 │            │ lowercase$1                   │ Converts ASCII string characters to lowercase   │
 │            │ trim$1                        │ Strips leading and trailing whitespace          │
 │            │ split1by1                   │ Splits string by delimiter with UTF-8 support   │
+│            │ reverse$1                     │ Reverses characters in string (UTF-8 aware)     │
 ├────────────┼───────────────────────────────┼─────────────────────────────────────────────────┤
 │ List       │ reverse$1                     │ Returns reversed copy of input list             │
 │            │ join1with1                  │ Concatenates list elements using delimiter      │
@@ -3771,6 +3773,7 @@ Table C.1: Modular Standard Library Subroutine Manifest
 │ Core       │ clock                       │ Return POSIX high-resolution wall clock timestamp (seconds)│
 │ Core       │ memory                      │ Return dictionary telemetry of heap usage & object counts  │
 │ Core       │ gc                          │ Manually trigger Mark-Sweep GC cycle and return freed bytes│
+│ Core       │ length of $1                │ Return element count of a List, Dict, or String            │
 │ Math       │ floor of $1                 │ Return largest integer less than or equal to number        │
 │ Math       │ square root of $1           │ Return square root of non-negative number                  │
 │ Math       │ power of 1 to1           │ Return base raised to exponent power (1^2)               │
@@ -3781,6 +3784,7 @@ Table C.1: Modular Standard Library Subroutine Manifest
 │ String     │ lowercase $1                │ Convert ASCII characters in string to lowercase            │
 │ String     │ trim $1                     │ Remove leading and trailing whitespace characters          │
 │ String     │ split 1 by1              │ Split string by delimiter into list of substring tokens    │
+│ String     │ reverse $1                  │ Return new string with characters reversed (UTF-8 aware)   │
 │ List       │ reverse $1                  │ Return new list with elements in reverse order             │
 │ List       │ join 1 with1             │ Concatenate list of items joined by delimiter string       │
 │ List       │ pop from $1                 │ Remove and return last element from list                   │
