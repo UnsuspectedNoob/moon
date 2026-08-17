@@ -109,13 +109,23 @@ def strip_inline_formatting(line):
     line = re.sub(r'``+\s*`\s*``+', r'`', line)
     line = re.sub(r'``+([^`]+)``+', r'\1', line)
 
+    # Protect inline code
+    code_spans = []
+    def save_code(match):
+        code_spans.append(match.group(1))
+        return f"__CODE_SPAN_{len(code_spans)-1}__"
+    line = re.sub(r'`([^`]+)`', save_code, line)
+
     # 4. Inline Math ($math$)
     def replace_inline_math(match):
         return clean_latex_math(match.group(1))
     line = re.sub(r'\$([^$]+)\$', replace_inline_math, line)
 
-    # 5. Inline Code (`code`)
-    line = re.sub(r'`([^`]+)`', r'\1', line)
+    # Restore inline code (as stripped code)
+    def restore_code(match):
+        idx = int(match.group(1))
+        return code_spans[idx]
+    line = re.sub(r'__CODE_SPAN_(\d+)__', restore_code, line)
 
     # 6. Bold & Italics
     line = re.sub(r'\*\*\*([^*]+)\*\*\*', r'\1', line)

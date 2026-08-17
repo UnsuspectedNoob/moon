@@ -356,7 +356,9 @@ The MOON Programming Language is designed and implemented to resolve this fundam
 The disconnect between human algorithmic reasoning and machine-executable syntax presents three critical problems in computing pedagogy and programming language systems engineering:
 
 1. The Accidental Complexity and Syntactic Fragility Barrier
-Introductory computer science curricula frequently suffer from high attrition and failure rates, driven largely by the steep learning curves imposed by traditional programming language syntax (Luxton-Reilly et al., 2018; Stefik & Siebert, 2013). Beginners must memorize cryptic token delimiters, nested parentheses, explicit type declarations, and 0-based indexing offsets (0 <= i < N). Off-by-one errors (OBOE) remain one of the most pervasive sources of novice logic bugs (Spohrer & Soloway, 1986). When syntax errors occur, compiler error messages are often cryptic, compounding frustration and impeding algorithmic understanding.
+Introductory computer science curricula frequently suffer from high attrition and failure rates, driven largely by the steep learning curves imposed by traditional programming language syntax (Luxton-Reilly et al., 2018; Stefik & Siebert, 2013). The barrier is not merely visual; it stems from dense syntactic noise and overloaded symbolic operators. For example, traditional C-family languages overload operators in non-intuitive ways, notoriously confusing assignment (=) with equality evaluation (==). This specific semantic ambiguity creates silent, catastrophic logic bugs that frequently trip up not only absolute beginners, but also advanced programmers working in complex codebases.
+
+Furthermore, students must memorize cryptic token delimiters, nested parentheses, and unnatural 0-based indexing offsets (0 <= i < N). When these arbitrary rules are violated, industrial compilers emit dense, cryptic error messages that assume deep architectural knowledge, leaving both students and seasoned developers feeling alienated rather than guided. Consequently, Off-by-one errors (OBOE) and silent equality assignments remain pervasive sources of logic bugs, diverting mental bandwidth away from core computer science principles.
 
 2. The Educational Tooling and Transfer Deficit
 Current pedagogical interventions fail to provide a seamless continuum from algorithmic conceptualization to production engineering. While visual block-based languages (e.g., Scratch) succeed in teaching basic procedural flow to early learners, empirical studies confirm that students experience severe cognitive friction when transitioning to text-based coding (Weintrop & Wilensky, 2017). Students struggle with keyboard navigation, text editing workflows, file system management, and debugging terminal output. Conversely, text-based languages frequently lack integrated modern developer tooling (such as real-time language server diagnostics and zero-install browser playgrounds), creating substantial environment setup hurdles in introductory classroom settings.
@@ -492,13 +494,13 @@ To evaluate the psychological and educational usability of programming notations
 Several cognitive dimensions directly illuminate why traditional programming language syntax poses severe obstacles to learners:
 
 1. Diffuseness / Terseness: This dimension measures the verbosity of a notation. Highly diffuse languages require excessive structural boilerplate to express trivial operations, while overly terse languages rely on dense, cryptic symbolic combinations that obscure semantic meaning.
-2. Error-Proneness: The degree to which the notation’s syntax induces predictable, accidental slips. In traditional C-style languages, the visual similarity between the assignment operator (=) and the equality operator (==), or the accidental omission of a trailing semicolon, triggers immediate cognitive disruption.
+2. Error-Proneness: The degree to which the notation’s syntax induces predictable, accidental slips. In traditional C-style languages, concise symbolic operators prioritize expert keystroke reduction over readability, increasing cognitive load for all maintainers. The visual similarity between the assignment operator (=) and the equality operator (==) is a prime example: a single omitted keystroke turns a conditional check into a silent state mutation, a semantic ambiguity that routinely trips up advanced programmers during code refactoring.
 3. Closeness of Mapping: The semantic proximity between the user’s mental model of the problem domain and the notations available in the programming language. When solving an algorithmic problem, a human conceptualizes steps in natural language (e.g., "for each item in the collection"). When a language forces the programmer to rewrite this conceptualization into counter-based index iterations with explicit length checks, the closeness of mapping degrades significantly.
 4. Viscosity: The resistance of a system to local modifications. Languages with rigid, position-sensitive typing or fragile structural formatting exhibit high viscosity, making exploratory prototyping and iterative refinement difficult.
 
 In software engineering theory, Brooks (1987) established the seminal distinction between essential complexity and accidental complexity:
 * Essential complexity is inherent to the problem itself (e.g., the algorithmic steps required to compute a minimum spanning tree on a graph).
-* Accidental complexity comprises all non-essential difficulties introduced by the tooling, environment, or syntactic representation (e.g., managing memory pointers, satisfying static type checkers for simple scripts, or remembering zero-offset array adjustments).
+* Accidental complexity comprises all non-essential difficulties introduced by the tooling, environment, or syntactic representation (e.g., managing memory pointers, deciphering cryptic tooling and unhelpful compiler errors, satisfying static type checkers for simple scripts, or remembering zero-offset array adjustments).
 
 Traditional industrial languages force beginners to confront enormous accidental complexity during their initial exposure to computing, creating a steep learning curve that frequently discourages prospective computer scientists (Spohrer & Soloway, 1986).
 
@@ -508,7 +510,7 @@ To mitigate syntactic accidental complexity, computer science curricula universa
 
 The pedagogical efficacy of pseudocode stems from three cognitive characteristics:
 1. Natural-Language Phrasing: Pseudocode uses descriptive multi-word statements (e.g., split string by delimiter, set score to score + 10, for each element in list), allowing the reader to infer semantic intent immediately without mental translation.
-2. 1-Based Indexing: Natural human cognition and mathematical discourse index ordinal sequences starting from 1 (the first element is at index 1, the second at index 2). Pseudocode universally adopts 1-based indexing, eliminating the pervasive off-by-one errors (OBOE) inherent to 0-based offset calculations (Dijkstra, 1982).
+2. 1-Based Indexing: Natural human cognition and mathematical discourse index ordinal sequences starting from 1 (the first element is at index 1, the second at index 2). Pseudocode universally adopts 1-based indexing, eliminating the pervasive off-by-one errors (OBOE) inherent to 0-based offset calculations (Dijkstra, 1982). This alignment with human intuition is why highly respected computational languages such as Lua, Julia, MATLAB, and R have successfully pioneered and sustained 1-based indexing in production environments.
 3. Absence of Punctuation Noise: By discarding semicolons, curly braces, and redundant parentheses, pseudocode maximizes visual clarity and minimizes syntactic distractions.
 
 However, pseudocode suffers from a fatal limitation: it is non-executable. Because traditional pseudocode lacks a formal context-free grammar and an associated execution engine, it cannot be compiled, run, tested, or debugged on a computer. Students are therefore forced to undergo a jarring translation process from whiteboard pseudocode to rigid programming languages, reintroducing the very accidental complexity that pseudocode was intended to avoid.
@@ -653,7 +655,7 @@ While Pratt parsing elegantly handles binary and unary operators, it does not na
 
 To resolve phrasal signatures deterministically without grammatical ambiguity, top-down operator precedence parsers can be hybridized with a Signature Prefix Trie (SigTrie DFA) (Fredkin, 1960). A SigTrie is a tree data structure where each node represents a word segment in a phrasal signature, and edges represent either:
 * A literal keyword token (e.g., #by, #to, #from).
-* A positional expression argument slot (1, 2, ...).
+* A positional expression argument slot ($1, $2, ...).
 
 Figure 2.1: SigTrie Deterministic Automaton for Phrasal Signature Resolution
 
@@ -1346,15 +1348,15 @@ To support natural-language, multi-word phrasal subroutines without triggering c
 = Structural Keywords union {Positional Parameter Slots}
 
 A SigTrie state node encapsulates:
-* Node Classification: Distinguishes structural keyword segments (e.g., split, by) from expression argument slots (1, (1, $2)).
+* Node Classification: Distinguishes structural keyword segments (e.g., split, by) from expression argument slots ($1, ($1, $2)).
 * Segment Identifier Hash: A 32-bit FNV-1a hash of the structural keyword segment for O(1) child branch transitions.
 * Terminal Classification: Marks whether the node terminates a valid phrasal signature, recording the canonical mangled subroutine identifier and total parameter arity.
 * Child Transitions: Dynamic array of outgoing transition edges.
 
-During the compiler bootstrap phase and whenever a subroutine definition is parsed, its signature string (such as split 1 by1) is tokenized and inserted into the global root SigTrie:
+During the compiler bootstrap phase and whenever a subroutine definition is parsed, its signature string (such as split $1 by $1) is tokenized and inserted into the global root SigTrie:
 * A concrete word or keyword produces a structural keyword edge.
-* A parameter placeholder (1 or (1, $2)) produces an argument slot edge.
-* The terminal node at the end of the phrase is marked as a terminal state, storing the canonical mangled name identifier (split1by1) and total expected parameter arity.
+* A parameter placeholder ($1 or ($1, $2)) produces an argument slot edge.
+* The terminal node at the end of the phrase is marked as a terminal state, storing the canonical mangled name identifier (split$1by$1) and total expected parameter arity.
 
 Figure 3.3: SigTrie Deterministic Automaton for Multi-Word Phrasal Signatures
 
@@ -1380,8 +1382,8 @@ Signature Mangling Specification
 To bridge the gap between human-readable phrasal verbs and virtual machine symbol tables, all subroutine declarations undergo deterministic canonical name mangling:
 * Keyword boundaries are denoted by #word.
 * Positional parameter slots are denoted by `k, where k indicates the parameter arity of that slot.
-* Example: remove 1 from1 at 1\longrightarrowremove1from1at1
-* Example: draw circle at (1,2) radius 1\longrightarrowdraw#circle#at2radius$1
+* Example: remove $1 from $1 at $1  remove$1from$1at$1
+* Example: draw circle at ($1, $2) radius $1  draw#circle#at$2radius$1
 
 Expression Boundary Guard Algorithm
 When the Pratt parser encounters an identifier W_0 at PREC_PRIMARY, it queries the SigTrie root. If an active path exists, the parser enters speculative trie traversal:
@@ -1800,8 +1802,8 @@ Table 3.6: Standard Library Module Function Registrations
 └────────────┴───────────────────────────────┴─────────────────────────────────────────────────┘
 
 Module Highlights
-* Core: Provides terminal I/O (show1, ask1), monotonic high-resolution timing (clock()), and memory inspection hooks.
-* Math: Implements standard trigonometric functions, bounded random number generation (random from 1 to1), and numerical safeguards against division by zero and negative square roots.
+* Core: Provides terminal I/O (show$1, ask$1), monotonic high-resolution timing (clock()), and memory inspection hooks.
+* Math: Implements standard trigonometric functions, bounded random number generation (random from $1 to $1), and numerical safeguards against division by zero and negative square roots.
 * String & List: Provides functional sequence operations including delimiter splitting, array joining, and Horner's method radix parsing for arbitrary numeral systems (2 <= base <= 36).
 * POSIX File I/O: Exposes safe, buffered file streaming with automatic handle closing and existence checks.
 
@@ -2221,9 +2223,9 @@ typedef struct TrieNode {
 Each TrieNode represents a deterministic state in the signature automaton:
 * type: Distinguishes between literal keyword branches (NODE_LABEL) and parameter slots (NODE_ARGUMENT).
 * labelHash: The 32-bit FNV-1a hash of the label text, enabling O(1) child branch matching without performing expensive strcmp operations.
-* arity: Represents the number of comma-separated expressions accepted at an argument slot (e.g., 1 or 2).
+* arity: Represents the number of comma-separated expressions accepted at an argument slot (e.g., $1 or $2).
 * isLeadingArg: Flags infix phrase signatures where the primary argument precedes the root identifier (e.g., (p: Point) distance to (q: Point)).
-* terminalType and mangledName: When execution reaches an accepting terminal state (TERMINAL_PHRASE), mangledName provides the canonical mangled identifier (e.g., calculate1interest#at1over$1) used to look up the target subroutine in global symbol tables.
+* terminalType and mangledName: When execution reaches an accepting terminal state (TERMINAL_PHRASE), mangledName provides the canonical mangled identifier (e.g., calculate$1interest#at$1over$1) used to look up the target subroutine in global symbol tables.
 
 4.2.2.2 Trie Branch Construction and FNV-1a Hash Matching
 
@@ -3636,7 +3638,7 @@ A.5.2 Canonical Mangling Examples
 
 | Source Signature Syntax | Mangled Trie Identifier | Call Syntax Example |
 |---|---|---|
-| calculate (p: Number) interest at (r: Number) over (y: Number) | calculate1interest#at1over$1 | calculate 1000 interest at 0.05 over 3 |
+| calculate (p: Number) interest at (r: Number) over (y: Number) | calculate$1interest#at$1over$1 | calculate 1000 interest at 0.05 over 3 |
 | (n: Number) factorial | factorial$1 | 5 factorial |
 | (a: Number) plus (b: Number) | plus$1 (Infix) | 10 plus 20 |
 | (p: Player)'s heal by (amt: Number) | heal#by$1 (Extension) | hero's heal by 50 |
