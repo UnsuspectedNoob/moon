@@ -345,7 +345,7 @@ WASM     WebAssembly
 
 Computational thinking and algorithmic problem-solving constitute the intellectual core of computer science education and software engineering (Wing, 2006). In academic institutions worldwide, the initial instruction of computational problem-solving relies heavily on **pseudocode**—an informal, high-level description of an algorithm that uses the structural conventions of programming languages while omitting machine-specific syntactic details, memory management requirements, and language-specific boilerplate (Cormen et al., 2022).
 
-Pseudocode serves as an indispensable pedagogical bridge because its syntax closely mirrors the natural cadence of human thought and mathematical reasoning. When instructors and students design algorithms on paper or a whiteboard, they naturally articulate operations in clear, descriptive language (e.g., *"for each item in list"*, *"set score to score + 10"*, *"if key is in map"*). Furthermore, mathematical discourse and human counting intuitively adopt **1-based indexing**, referencing the first element of a sequence as ordinal position 1. By abstracting away syntactical noise, pseudocode allows learners to concentrate cognitive resources entirely on essential algorithmic concepts: state transitions, loop invariants, divide-and-conquer decompositions, and asymptotic time complexity (Brooks, 1987).
+Pseudocode serves as an indispensable pedagogical bridge because its syntax closely mirrors the natural cadence of human thought and logical reasoning. When instructors and students design algorithms on paper or a whiteboard, they naturally articulate operations in clear, descriptive language (e.g., *"for each item in list"*, *"set score to score + 10"*, *"if key is in map"*). Furthermore, formal discourse and human counting intuitively adopt **1-based indexing**, referencing the first element of a sequence as ordinal position 1. By abstracting away syntactical noise, pseudocode allows learners to concentrate cognitive resources entirely on essential algorithmic concepts: state transitions, loop invariants, divide-and-conquer decompositions, and asymptotic time complexity (Brooks, 1987).
 
 However, a fundamental pedagogical crisis emerges when students transition from whiteboard pseudocode to practical implementation within an executable software development environment. In traditional introductory computer science courses, students are required to translate their conceptual algorithms into industrial programming languages such as C, C++, Java, or Python. This translation process introduces severe **syntactic accidental complexity** (Brooks, 1987; Luxton-Reilly et al., 2018). Students frequently encounter opaque compiler diagnostic errors triggered by minor punctuation discrepancies, confusing 0-based offset arithmetic, and rigid boilerplate requirements. Consequently, substantial instructional time and mental bandwidth are diverted away from core computer science principles toward debugging superficial syntax errors.
 
@@ -489,7 +489,7 @@ This chapter conducts an exhaustive review of the theoretical foundations, histo
 
 The trajectory of programming language evolution has been consistently driven by the pursuit of higher levels of expressive abstraction (Wegner, 1976). In first-generation languages (pure machine code), programmers encoded instructions directly in binary words corresponding to processor operation codes. Second-generation assembly languages introduced symbolic mnemonics (e.g., `MOV`, `ADD`, `JMP`), yet remained isomorphic to specific CPU instruction set architectures (ISAs).
 
-The development of third-generation languages (3GLs) in the late 1950s—exemplified by Backus’s FORTRAN (1957) and the international ALGOL 60 committee (Naur, 1960)—introduced machine-independent mathematical expressions and structured block hierarchies. ALGOL 60 established foundational concepts of modern language syntax, including nested lexical scopes, compound statements, and recursive function definitions formalised through Backus-Naur Form (BNF). Subsequent milestones, such as Dennis Ritchie’s C (1972), provided structured control flow with direct memory addressability, serving as the foundational systems language for modern operating systems and runtime environments.
+The development of third-generation languages (3GLs) in the late 1950s—exemplified by Backus’s FORTRAN (1957) and the international ALGOL 60 committee (Naur, 1960)—introduced machine-independent algebraic expressions and structured block hierarchies. ALGOL 60 established foundational concepts of modern language syntax, including nested lexical scopes, compound statements, and recursive function definitions formalised through Backus-Naur Form (BNF). Subsequent milestones, such as Dennis Ritchie’s C (1972), provided structured control flow with direct memory addressability, serving as the foundational systems language for modern operating systems and runtime environments.
 
 The late 20th century witnessed the proliferation of dynamic, interpreted, and object-oriented scripting languages, including Smalltalk-80 (Goldberg & Robson, 1983), Perl (Wall, 1987), Python (van Rossum, 1995), Ruby (Matsumoto, 1995), and JavaScript (Eich, 1995). These languages prioritized rapid application development by introducing automated garbage collection, dynamic typing, rich associative mappings (dictionaries), and flexible runtime meta-programming.
 
@@ -514,11 +514,11 @@ Traditional industrial languages force beginners to confront enormous accidental
 
 ### 2.2.3 Pseudocode as a Pedagogical Bridge in Computing Education
 
-To mitigate syntactic accidental complexity, computer science curricula universally employ **pseudocode** as the primary pedagogical vehicle for teaching algorithmic problem-solving (Cormen et al., 2022). Pseudocode abstracts away machine-specific syntax in favor of natural language verbs, mathematical symbols, and indentation-structured control flow.
+To mitigate syntactic accidental complexity, computer science curricula universally employ **pseudocode** as the primary pedagogical vehicle for teaching algorithmic problem-solving (Cormen et al., 2022). Pseudocode abstracts away machine-specific syntax in favor of natural language verbs, arithmetic symbols, and indentation-structured control flow.
 
 The pedagogical efficacy of pseudocode stems from three cognitive characteristics:
 1. **Natural-Language Phrasing**: Pseudocode uses descriptive multi-word statements (e.g., `split string by delimiter`, `set score to score + 10`, `for each element in list`), allowing the reader to infer semantic intent immediately without mental translation.
-2. **1-Based Indexing**: Natural human cognition and mathematical discourse index ordinal sequences starting from 1 (the first element is at index 1, the second at index 2). Pseudocode universally adopts 1-based indexing, eliminating the pervasive off-by-one errors ($OBOE$) inherent to 0-based offset calculations (Dijkstra, 1982). This alignment with human intuition is why highly respected computational languages such as Lua, Julia, MATLAB, and R have successfully pioneered and sustained 1-based indexing in production environments.
+2. **1-Based Indexing**: Natural human cognition and standard discourse index ordinal sequences starting from 1 (the first element is at index 1, the second at index 2). Pseudocode universally adopts 1-based indexing, eliminating the pervasive off-by-one errors ($OBOE$) inherent to 0-based offset calculations (Dijkstra, 1982). This alignment with human intuition is why highly respected computational languages such as Lua, Julia, MATLAB, and R have successfully pioneered and sustained 1-based indexing in production environments.
 3. **Absence of Punctuation Noise**: By discarding semicolons, curly braces, and redundant parentheses, pseudocode maximizes visual clarity and minimizes syntactic distractions.
 
 However, pseudocode suffers from a fatal limitation: **it is non-executable**. Because traditional pseudocode lacks a formal context-free grammar and an associated execution engine, it cannot be compiled, run, tested, or debugged on a computer. Students are therefore forced to undergo a jarring translation process from whiteboard pseudocode to rigid programming languages, reintroducing the very accidental complexity that pseudocode was intended to avoid.
@@ -543,7 +543,7 @@ Despite its widespread adoption, Python exhibits several notable limitations in 
 Lua (Ierusalimschy et al., 1996) is an ultra-lightweight, embeddable scripting language renowned for its high performance, small binary footprint (< 300 KB), and elegant ANSI C implementation.
 
 Lua introduces several design decisions that align closely with human intuition:
-* **1-Based Array Indexing**: Lua tables index sequences starting from 1 by default, matching mathematical conventions.
+* **1-Based Array Indexing**: Lua tables index sequences starting from 1 by default, matching conventional human counting.
 * **Register-Based Virtual Machine**: Starting with Lua 5.0, Lua pioneered register-based bytecode execution for dynamically typed languages, reducing total instruction dispatch count (Ierusalimschy et al., 2005).
 
 However, Lua’s syntax remains procedurally rigid and terse. It relies on explicit keywords (`function`, `then`, `do`, `end`) and traditional prefix function calls (`fn(a, b)`). Lua lacks built-in support for multi-word phrasal subroutines, object blueprints with strict property validation, multiple dispatch polymorphism, and modern developer tooling protocols out of the box.
@@ -570,9 +570,9 @@ However, Inform 7’s compilation process is computationally heavy, relies on co
 
 Most object-oriented languages (such as Java, C++, and Python) employ **single dispatch**, where method invocation is resolved dynamically based solely on the runtime type of the *receiver* object (`receiver.method(arg)`). In contrast, languages such as Dylan (Shalit, 1996) and Julia (Bezanson et al., 2017) implement **multiple dispatch (multimethods)**, where method resolution depends on the runtime types of *all* arguments passed to the function.
 
-Multiple dispatch offers profound advantages for mathematical and algorithmic computing:
+Multiple dispatch offers profound advantages for numerical and algorithmic computing:
 * It eliminates awkward, asymmetric method hierarchies (e.g., deciding whether `matrix.multiply(vector)` belongs to the `Matrix` class or the `Vector` class).
-* It allows natural operator overloading and polymorphic mathematical algorithms to be expressed cleanly without verbose conditional type-switching logic (`if type(x) == ...`).
+* It allows natural operator overloading and polymorphic computational algorithms to be expressed cleanly without verbose conditional type-switching logic (`if type(x) == ...`).
 
 However, Julia compiles dynamically to native machine code via LLVM, incurring significant compilation latency (*time-to-first-plot* overhead) and requiring heavy runtime dependencies that render it unsuitable for lightweight educational scripting or zero-install browser execution.
 
@@ -590,7 +590,7 @@ Table 2.1: Architectural and Ergonomic Comparison of Scripting and Educational L
 │ Primary Focus │ General     │ Lightweight  │ Scientific / │ Interactive  │ Pure Object  │ Early K-12   │
 │ & Domain      │ Scripting   │ Embedding    │ Numerical    │ Fiction DSL  │ Computing    │ Visual Intro │
 ├───────────────┼─────────────┼──────────────┼──────────────┼──────────────┼──────────────┼──────────────┤
-│ Syntax Style  │ Indented /  │ Procedural / │ Mathematical │ Natural      │ Keyword /    │ Visual Block │
+│ Syntax Style  │ Indented /  │ Procedural / │ Algorithmic │ Natural      │ Keyword /    │ Visual Block │
 │               │ Keyword     │ Keyword      │ Algorithmic  │ English      │ Message Pass │ Drag-&-Drop  │
 ├───────────────┼─────────────┼──────────────┼──────────────┼──────────────┼──────────────┼──────────────┤
 │ Array Base    │ 0-Based     │ 1-Based      │ 1-Based      │ 1-Based      │ 1-Based      │ 1-Based      │
@@ -641,7 +641,7 @@ Pratt parsing departs from production-rule grammars by associating parsing seman
 * **Prefix Parselets (`nud` — Null Denotation)**: Define how a token is parsed when encountered in a *prefix* position (at the start of an expression, such as literal numbers, identifiers, or unary operators).
 * **Infix Parselets (`led` — Left Denotation)**: Define how a token is parsed when encountered in an *infix* or *postfix* position (following an existing expression, such as binary operators, function calls, or subscript indices).
 
-Mathematically, each infix token $T$ is assigned a left binding power ($lbp(T)$) and a right binding power ($rbp(T)$). The core Pratt parsing function $\text{parseExpression}(p)$ recursively consumes tokens as long as the next token's binding power exceeds the current precedence threshold $p$:
+Structurally, each infix token $T$ is assigned a left binding power ($lbp(T)$) and a right binding power ($rbp(T)$). The core Pratt parsing function $\text{parseExpression}(p)$ recursively consumes tokens as long as the next token's binding power exceeds the current precedence threshold $p$:
 
 $$\text{parseExpression}(p) = \begin{cases}
 \text{left} \leftarrow \text{nud}(\text{currentToken}) \\
@@ -1013,13 +1013,13 @@ In Stage 3 (Bytecode Generation), the AST code generator recursively walks the s
 
 Finally, Stages 4 through 6 govern runtime execution, memory lifecycle management, and external developer interfaces. The compiled bytecode chunk is ingested by the Virtual Machine Core (Stage 4), which employs direct-threaded code dispatch via GCC/Clang computed `goto` address tables (`&&label`), completely eliminating branch misprediction overheads inherent in traditional switch-based dispatch loops. Values within the VM stack and registers are encoded using a 64-bit IEEE 754 NaN-boxing scheme, packing numbers, booleans, nil, and 48-bit heap pointers into single machine words. Dynamic memory allocation (Stage 5) is regulated by an iterative mark-and-sweep garbage collector that utilizes an explicit heap-allocated gray stack worklist to guarantee $O(1)$ C execution-stack overhead during cyclic object traversals, supported by $O(1)$ binary string rope tree concatenations. Concurrently, Stage 6 exposes the compilation pipeline to external developer ecosystems through an embedded JSON-RPC 2.0 Language Server Protocol (LSP) daemon, the native standard library modules, and an Emscripten Asyncify-enabled WebAssembly bridge for interactive browser execution.
 
-Before this multi-stage pipeline can ingest, transform, and execute arbitrary programs, the formal structural and context-free rules governing valid MOON source text must be mathematically and grammatically defined. The following section details the complete formal language specification, lexical token taxonomy, context-free EBNF production rules, and operator precedence hierarchies that establish the foundation of the language.
+Before this multi-stage pipeline can ingest, transform, and execute arbitrary programs, the formal structural and context-free rules governing valid MOON source text must be formally and grammatically defined. The following section details the complete formal language specification, lexical token taxonomy, context-free EBNF production rules, and operator precedence hierarchies that establish the foundation of the language.
 
 ---
 
 ## 3.4 Formal Language Specification and Grammatical Syntax
 
-The formal language specification of MOON defines the mathematical and grammatical contract between human-readable algorithmic pseudocode and deterministic machine compilation. Designed to bridge the cognitive chasm between whiteboard pseudocode and executable software, the syntax prioritizes natural English sentence flow, 1-based cardinal indexing, and visual clarity while strictly maintaining an unambiguous, context-free grammar suitable for single-pass deterministic parsing without speculative backtracking.
+The formal language specification of MOON defines the formal and grammatical contract between human-readable algorithmic pseudocode and deterministic machine compilation. Designed to bridge the cognitive chasm between whiteboard pseudocode and executable software, the syntax prioritizes natural English sentence flow, 1-based cardinal indexing, and visual clarity while strictly maintaining an unambiguous, context-free grammar suitable for single-pass deterministic parsing without speculative backtracking.
 
 ### 3.4.1 Lexical Grammar and Token Taxonomy
 
@@ -1454,7 +1454,7 @@ Table 3.4: Multiple Dispatch Type Specificity Scoring Matrix
 └────────────────────────────┴───────────────┴──────────────────────────────────────────────┘
 ```
 
-The overload selection rule is mathematically defined as:
+The overload selection rule is formally defined as:
 
 $$M^* = \arg\max_{M_k} S(M_k) \quad \text{subject to} \quad S(M^*) > 0$$
 
@@ -1526,7 +1526,7 @@ Collection comprehensions in MOON (e.g., `[for each item in inventory if item.le
 
 ### 3.7.4 Sticky Subject Comparison Chaining and Implicit Pronouns
 
-To provide expressive mathematical and natural syntax, MOON supports both **Chained Inequality Comparisons** and **Implicit Pronoun (`it`) Statement Modifiers**:
+To provide expressive logical and natural syntax, MOON supports both **Chained Inequality Comparisons** and **Implicit Pronoun (`it`) Statement Modifiers**:
 
 ```moon
 let score be 85
@@ -2354,7 +2354,7 @@ static bool canStartExpression(TokenType type) {
 }
 ```
 
-When the parser traverses a `NODE_ARGUMENT` slot in the SigTrie, it checks whether the lookahead token satisfies `canStartExpression()`. If the lookahead token cannot initiate an expression (for instance, encountering `\n`, `EOF`, `end`, `else`, `be`, `to`, or binary operators), the trie traversal halts immediately without backtracking. This guarantees that multi-word phrases and mathematical expressions are parsed deterministically without combinatorial lookahead explosion.
+When the parser traverses a `NODE_ARGUMENT` slot in the SigTrie, it checks whether the lookahead token satisfies `canStartExpression()`. If the lookahead token cannot initiate an expression (for instance, encountering `\n`, `EOF`, `end`, `else`, `be`, `to`, or binary operators), the trie traversal halts immediately without backtracking. This guarantees that multi-word phrases and arithmetic expressions are parsed deterministically without combinatorial lookahead explosion.
 
 ---
 
@@ -2687,7 +2687,7 @@ typedef uint64_t Value;
 #define AS_OBJ(value)    ((Obj *)(uintptr_t)((value) & ~(SIGN_BIT | QNAN)))
 ```
 
-The mathematical and hardware foundations of this encoding provide three distinct value representations:
+The structural and hardware foundations of this encoding provide three distinct value representations:
 1. **Numeric Primitives (`IS_NUMBER`)**: Any standard IEEE 754 double whose exponent bits do not equal the full QNAN mask is evaluated as a raw double-precision floating-point number. Double-to-Value conversions (`numToValue`) compile down to zero-cost register moves (`movq`).
 2. **Singleton Primitives (`NIL_VAL`, `TRUE_VAL`, `FALSE_VAL`)**: Primitives are encoded by combining the QNAN bits with small non-zero integer tags in the lowest 3 bits of the mantissa. Type checking is accomplished in a single bitwise instruction (e.g., `(value | 1) == TRUE_VAL` matches both true and false).
 3. **Heap Object Pointers (`OBJ_VAL`)**: On 64-bit architectures, user-space virtual addresses only utilize the lower 48 bits (bits 0–47). By setting both `SIGN_BIT` (bit 63) and the `QNAN` mask (bits 50–62), the lower 48 bits safely store the raw 64-bit pointer `Obj *`. Unmasking the pointer via `AS_OBJ` requires only a single bitwise AND operation (`value & ~(SIGN_BIT | QNAN)`).
@@ -2856,7 +2856,7 @@ If the source dictionary contains the requested blueprint field, its value is ex
 
 #### 4.2.8.2 1-Based Bipolar Subscript Indexing & Slicing
 
-To deliver an intuitive mathematical programming experience, MOON indexes collections using 1-based indexing while supporting negative offsets for indexing from the end of the collection.
+To deliver an intuitive analytical programming experience, MOON indexes collections using 1-based indexing while supporting negative offsets for indexing from the end of the collection.
 
 The subscript resolution logic in `src/subscript.c` normalizes 1-based user coordinates into physical 0-based memory offsets:
 
@@ -2885,7 +2885,7 @@ bool executeGetSubscript(Value seqVal, Value indexVal, Value *result) {
 }
 ```
 
-The mathematical mapping operates via two distinct pathways:
+The index mapping operates via two distinct pathways:
 * **Positive 1-Based Indices ($k > 0$)**: An access such as `items[1]` maps to physical slot index $k - 1 = 0$.
 * **Negative Relative Indices ($k < 0$)**: An access such as `items[-1]` (the last element) maps to physical slot index $N + k = N - 1$, where $N$ is `list->count`.
 * **Zero Index Protection ($k = 0$)**: Accessing `items[0]` is explicitly trapped and rejected with an educational runtime error (`"MOON lists start at index 1!"`), eliminating 0-based off-by-one errors.
@@ -3320,7 +3320,7 @@ let quick sort (items: List):
 end
 ```
 
-The 1-based step-slicing syntax `items[2 to end]` directly expresses the mathematical partition of the sublist without index calculation bugs.
+The 1-based step-slicing syntax `items[2 to end]` directly expresses the logical partition of the sublist without index calculation bugs.
 
 ---
 
@@ -3373,7 +3373,7 @@ Table 5.1: Research Objectives Fulfillment and Verification Matrix
 └─────┴─────────────────────────────────┴──────────────────────────────────┴─────────────────────────────┘
 ```
 
-The empirical findings substantiate that all seven research objectives were fully achieved without compromising mathematical rigor, architectural integrity, or developer usability.
+The empirical findings substantiate that all seven research objectives were fully achieved without compromising formal rigor, architectural integrity, or developer usability.
 
 ---
 
