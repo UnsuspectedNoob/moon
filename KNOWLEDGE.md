@@ -1014,6 +1014,22 @@ When implementing new features or bug fixes in Moon, follow this exact step-by-s
 
 ---
 
+### 13.5 Documentation & MOON-v3.md Maintenance Invariants
+When modifying the `docs/MOON-v3.md` academic document, you **MUST** strictly adhere to the structural architecture of its chapters. Never mix conceptual methodologies with actual codebase implementations.
+
+* **Chapter 1: Introduction**
+  Strictly for the background, statement of the problem, objectives, and scope.
+* **Chapter 2: Literature Review and Theoretical Framework**
+  Strictly for the history of programming paradigms, parsing theory, VM architecture theory, and comparative analysis of existing languages.
+* **Chapter 3: System Design and Methodology**
+  Strictly for conceptual design, architectural flowcharts, algorithmic models, grammatical rules (EBNF), and theoretical methodologies. **NO actual C code snippets, file paths, or concrete implementation details belong in this chapter.**
+* **Chapter 4: System Implementation, Testing, and Performance Evaluation**
+  Strictly for the physical realization of the system. This is where actual C codebase deep-dives, file structures (`src/parser.c`, etc.), unit test coverage, CI pipelines, WebAssembly compilation mechanics, and empirical performance benchmarks reside.
+* **Chapter 5: Discussion, Conclusion, and Recommendations**
+  Strictly for the synthesis of findings, conclusions, and future research trajectories.
+
+---
+
 ## 14. Complete Reference & Quick-Start Cheat Sheet
 
 ### Syntax Cheat Sheet
