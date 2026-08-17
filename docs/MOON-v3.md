@@ -48,7 +48,7 @@ Date: .......................................
 
 ## DEDICATION
 
-This dissertation is dedicated to the Almighty God, the source of all wisdom, understanding, and perseverance, whose grace sustained me throughout this rigorous academic endeavor.
+This project is dedicated to the Almighty God, the source of all wisdom, understanding, and perseverance, whose grace sustained me throughout this rigorous academic endeavor.
 
 It is also dedicated to my beloved family, whose steadfast encouragement, sacrifices, and belief in my aspirations provided the bedrock upon which my academic journey was built, and to every student who has ever looked at a blank code editor and felt that computing was beyond their reach.
 
@@ -56,7 +56,7 @@ It is also dedicated to my beloved family, whose steadfast encouragement, sacrif
 
 ## ACKNOWLEDGMENTS
 
-I express my deepest gratitude to my academic supervisor for their invaluable guidance, constructive critiques, and meticulous attention to detail throughout the conceptualization, engineering, and documentation of the MOON programming language. Their academic insight was instrumental in refining the theoretical frameworks of this dissertation.
+I express my deepest gratitude to my academic supervisor for their invaluable guidance, constructive critiques, and meticulous attention to detail throughout the conceptualization, engineering, and documentation of the MOON programming language. Their academic insight was instrumental in refining the theoretical frameworks of this project.
 
 My sincere appreciation goes to the Head of the Department of Computer Sciences, as well as the entire academic and administrative staff of the Faculty of Science, University of Lagos, for cultivating an intellectually stimulating environment and providing the foundational training that made this undertaking possible.
 
@@ -68,7 +68,7 @@ Finally, I acknowledge my colleagues and fellow students whose insightful techni
 
 ## ABSTRACT
 
-Modern computer science education and software engineering rely on algorithmic pseudocode to conceptualize computational logic; however, translating whiteboard pseudocode into executable programming languages introduces significant cognitive friction, syntactic accidental complexity, and subtle implementation errors. Existing naturalistic scripting languages often suffer from high runtime overhead, grammatical ambiguity, or fragile parsing pipelines requiring extensive backtracking. This dissertation presents the design, implementation, and empirical evaluation of the **MOON Programming Language**, an open-source, high-performance executable pseudocode language and bytecode virtual machine. MOON couples a human-centric syntax featuring 1-based bipolar indexing, pattern matching, and multi-word phrasal subroutines with a deterministic, zero-backtracking Pratt parser guided by a novel Signature Trie (SigTrie) prefix automaton. The execution engine is implemented in standardized ANSI C99 as a direct-threaded virtual machine employing IEEE 754 NaN-boxed uniform 64-bit value representations and an iterative Gray Stack mark-and-sweep garbage collector. Furthermore, MOON integrates a native Language Server Protocol (LSP) daemon for real-time IDE diagnostics and an Emscripten-compiled WebAssembly runtime for zero-install interactive browser execution. Automated verification across 623 test cases demonstrated 100% functional correctness and zero memory leaks under AddressSanitizer and Valgrind audits. Empirical benchmarks across five standardized computational workloads revealed that MOON achieves an average 1.79x execution speedup over CPython 3.13 (with peak speedups reaching 4.04x on dynamic tree allocation and 2.43x on numerical matrix kernels), executing within 4% of PUC-Rio Lua 5.1 while consuming 12.6% less memory than CPython and 84.3% less memory than Node.js (V8). These results substantiate that MOON successfully bridges the divide between human readability and systems-level execution performance, offering a transformative tool for introductory computer science pedagogy and lightweight systems scripting.
+Modern computer science education and software engineering rely on algorithmic pseudocode to conceptualize computational logic; however, translating whiteboard pseudocode into executable programming languages introduces significant cognitive friction, syntactic accidental complexity, and subtle implementation errors. Existing naturalistic scripting languages often suffer from high runtime overhead, grammatical ambiguity, or fragile parsing pipelines requiring extensive backtracking. This project presents the design, implementation, and empirical evaluation of the **MOON Programming Language**, an open-source, high-performance executable pseudocode language and bytecode virtual machine. MOON couples a human-centric syntax featuring 1-based bipolar indexing, pattern matching, and multi-word phrasal subroutines with a deterministic, zero-backtracking Pratt parser guided by a novel Signature Trie (SigTrie) prefix automaton. The execution engine is implemented in standardized ANSI C99 as a direct-threaded virtual machine employing IEEE 754 NaN-boxed uniform 64-bit value representations and an iterative Gray Stack mark-and-sweep garbage collector. Furthermore, MOON integrates a native Language Server Protocol (LSP) daemon for real-time IDE diagnostics and an Emscripten-compiled WebAssembly runtime for zero-install interactive browser execution. Automated verification across 623 test cases demonstrated 100% functional correctness and zero memory leaks under AddressSanitizer and Valgrind audits. Empirical benchmarks across five standardized computational workloads revealed that MOON achieves an average 1.79x execution speedup over CPython 3.13 (with peak speedups reaching 4.04x on dynamic tree allocation and 2.43x on numerical matrix kernels), executing within 4% of PUC-Rio Lua 5.1 while consuming 12.6% less memory than CPython and 84.3% less memory than Node.js (V8). These results substantiate that MOON successfully bridges the divide between human readability and systems-level execution performance, offering a transformative tool for introductory computer science pedagogy and lightweight systems scripting.
 
 **Keywords**: Executable Pseudocode, Pratt Parsing, Signature Trie Automata, Direct-Threaded Virtual Machine, IEEE 754 NaN-Boxing, Language Server Protocol, WebAssembly.
 
@@ -98,7 +98,7 @@ CHAPTER ONE: INTRODUCTION ......................................................
   1.5 Scope and Delimitations of the Study ......................................... 7
       1.5.1 Scope of the Study ..................................................... 7
       1.5.2 Delimitations of the Study ............................................. 8
-  1.6 Organization of the Dissertation ............................................. 8
+  1.6 Organization of the Project ............................................. 8
   1.7 Definition of Terms .......................................................... 9
 
 CHAPTER TWO: LITERATURE REVIEW AND THEORETICAL FRAMEWORK .......................... 12
@@ -437,9 +437,9 @@ To maintain engineering focus and rigorous systems-level verification within the
 
 ---
 
-## 1.6 Organization of the Dissertation
+## 1.6 Organization of the Project
 
-This dissertation is structured into five cohesive chapters, accompanied by comprehensive technical appendices:
+This project is structured into five cohesive chapters, accompanied by comprehensive technical appendices:
 
 * **Chapter One: Introduction**: Establishes the background of the study, articulates the problem of syntactic accidental complexity, defines the overarching aim and seven encompassing objectives, details the research significance, and outlines the scope and delimitations.
 * **Chapter Two: Literature Review and Theoretical Framework**: Conducts an exhaustive review of programming language paradigms, cognitive dimensions of notations, classical versus Pratt parsing theory, VM instruction dispatch mechanisms (switch vs. direct threading), dynamic value representations (tagged unions vs. NaN-boxing), and garbage collection theory. Evaluates existing baseline languages (Python, Lua, Julia, Inform 7, Smalltalk, and Scratch) to identify the core literature gap.
@@ -3087,9 +3087,9 @@ The test matrix covers all critical execution pathways, including boundary condi
 
 ### 4.4.2 Automated Python Test Harness & Snippet Validators
 
-To eliminate documentation drift and verify that every code example in this dissertation executes properly against the actual compiler binary, two dedicated automation harnesses were implemented:
+To eliminate documentation drift and verify that every code example in this project executes properly against the actual compiler binary, two dedicated automation harnesses were implemented:
 1. **Regression Test Runner (`tests/run_tests.py`)**: Spawns isolated compiler processes for each `.moon` test file, intercepts standard output and standard error streams, asserts exit codes, and compares execution outputs against expected baseline fixtures.
-2. **Dissertation Snippet Validator (`scratch/validate_snippets.py`)**: Automatically parses `MOON-v3.md`, extracts all fenced `moon` and `c` code blocks, compiles each snippet through the native binary, and validates syntactical conformance and execution output.
+2. **Project Snippet Validator (`scratch/validate_snippets.py`)**: Automatically parses `MOON-v3.md`, extracts all fenced `moon` and `c` code blocks, compiles each snippet through the native binary, and validates syntactical conformance and execution output.
 
 ---
 
@@ -3336,7 +3336,7 @@ The empirical evaluations substantiate that MOON resolves the historical comprom
 
 ## 4.8 Summary of Chapter Four
 
-This chapter presented the physical system implementation, automated quality assurance verification, and empirical performance evaluation of the MOON programming language. The complete language toolchain—spanning 10,865 lines of modular ANSI C99—was verified against 623 automated test cases across 19 subsystem suites, achieving a 100% pass rate and zero memory leaks under Valgrind Memcheck. In comparative performance benchmarks across five representative computational workloads, MOON achieved a geometric mean speedup of 1.79x over CPython 3.13 (reaching 4.04x on dynamic object heap allocation) and executed within 4% of PUC-Rio Lua 5.1 while consuming 12.6% less memory than Python and 84.3% less memory than Node.js V8. Chapter Five concludes the dissertation with a synthesis of findings, contributions, and future research directions.
+This chapter presented the physical system implementation, automated quality assurance verification, and empirical performance evaluation of the MOON programming language. The complete language toolchain—spanning 10,865 lines of modular ANSI C99—was verified against 623 automated test cases across 19 subsystem suites, achieving a 100% pass rate and zero memory leaks under Valgrind Memcheck. In comparative performance benchmarks across five representative computational workloads, MOON achieved a geometric mean speedup of 1.79x over CPython 3.13 (reaching 4.04x on dynamic object heap allocation) and executed within 4% of PUC-Rio Lua 5.1 while consuming 12.6% less memory than Python and 84.3% less memory than Node.js V8. Chapter Five concludes the project with a synthesis of findings, contributions, and future research directions.
 
 ---
 
@@ -3344,9 +3344,9 @@ This chapter presented the physical system implementation, automated quality ass
 
 ## 5.1 Summary of Findings and Objectives Achievement
 
-This dissertation embarked on designing, implementing, and empirically evaluating the **MOON Programming Language**—a novel, high-performance, executable pseudocode language engineered to eliminate the cognitive friction between human algorithmic reasoning and machine execution. For decades, computer science education and software engineering have operated under the assumption that a fundamental trade-off exists between syntactic accessibility and runtime execution performance: languages that prioritize human readability (such as Python or AppleScript) have historically incurred severe runtime interpretation overhead, whereas high-performance systems languages (such as C, C++, and Rust) impose steep cognitive barriers through rigid syntactic ceremony, explicit memory management, and non-intuitive 0-based pointer offsets.
+This project embarked on designing, implementing, and empirically evaluating the **MOON Programming Language**—a novel, high-performance, executable pseudocode language engineered to eliminate the cognitive friction between human algorithmic reasoning and machine execution. For decades, computer science education and software engineering have operated under the assumption that a fundamental trade-off exists between syntactic accessibility and runtime execution performance: languages that prioritize human readability (such as Python or AppleScript) have historically incurred severe runtime interpretation overhead, whereas high-performance systems languages (such as C, C++, and Rust) impose steep cognitive barriers through rigid syntactic ceremony, explicit memory management, and non-intuitive 0-based pointer offsets.
 
-The research conducted in this dissertation definitively disproves this dichotomy. By pairing modern compiler frontend techniques—specifically Top-Down Operator Precedence (Pratt Parsing) augmented by a deterministic Signature Trie (`SigTrie`) automaton—with systems-level runtime architecture (direct-threaded computed `goto` bytecode dispatch, 64-bit IEEE 754 NaN-boxing, non-recursive Gray Stack garbage collection, and WebAssembly compilation), MOON demonstrates that an executable pseudocode language can achieve 100% whiteboard pseudocode isomorphism while matching the runtime execution speed and memory efficiency of industry-standard systems scripting engines.
+The research conducted in this project definitively disproves this dichotomy. By pairing modern compiler frontend techniques—specifically Top-Down Operator Precedence (Pratt Parsing) augmented by a deterministic Signature Trie (`SigTrie`) automaton—with systems-level runtime architecture (direct-threaded computed `goto` bytecode dispatch, 64-bit IEEE 754 NaN-boxing, non-recursive Gray Stack garbage collection, and WebAssembly compilation), MOON demonstrates that an executable pseudocode language can achieve 100% whiteboard pseudocode isomorphism while matching the runtime execution speed and memory efficiency of industry-standard systems scripting engines.
 
 Table 5.1 provides the comprehensive verification matrix, mapping each of the seven encompassing research objectives formulated in Chapter One to its physical realization in the codebase and empirical evaluation outcome:
 
@@ -3420,7 +3420,7 @@ While the MOON language engine successfully fulfills all core design objectives,
 
 ## 5.4 Recommendations for Future Research and Development
 
-To advance the MOON platform from an academic dissertation milestone to widespread educational deployment and industrial application, the following research and development trajectories are recommended:
+To advance the MOON platform from an academic project milestone to widespread educational deployment and industrial application, the following research and development trajectories are recommended:
 
 ### 5.4.1 Empirical Classroom Pedagogical Trials
 Conduct formal empirical user studies across university computer science cohorts (introductory CS1, data structures CS2, and algorithms CS3) to measure the pedagogical impact of MOON. Key research metrics should include:
