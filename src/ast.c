@@ -372,7 +372,8 @@ Node *newPhrasalCallNode(Token mangledName, Node **args, int argCount,
   return node;
 }
 
-Node *newPhrasalMethodCallNode(Node *target, Token mangledName, Node **args, int argCount, int line) {
+Node *newPhrasalMethodCallNode(Node *target, Token mangledName, Node **args,
+                               int argCount, int line) {
   Node *node = allocateNode(NODE_PHRASAL_METHOD_CALL, line);
   if (target != NULL && target->usesIt) {
     node->usesIt = true;
@@ -399,7 +400,10 @@ Node *newPhrasalMethodCallNode(Node *target, Token mangledName, Node **args, int
   return node;
 }
 
-Node *newExtensionMethodNode(Token mangledName, Token receiverName, Node *receiverType, Token *parameters, Node **paramTypes, int paramCount, Node *body, int line) {
+Node *newExtensionMethodNode(Token mangledName, Token receiverName,
+                             Node *receiverType, Token *parameters,
+                             Node **paramTypes, int paramCount, Node *body,
+                             int line) {
   Node *node = allocateNode(NODE_EXTENSION_METHOD, line);
   node->as.extensionMethod.mangledName = mangledName;
   node->as.extensionMethod.receiverName = receiverName;
@@ -569,7 +573,7 @@ Node *newChainNode(Node *firstExpr, int line) {
   node->type = NODE_CHAIN;
   node->line = line;
   node->parent = NULL;
-  
+
   initNodeArray(&node->as.chain.expressions);
   initTokenArray(&node->as.chain.operators);
 

@@ -34,9 +34,9 @@ static bool isReservedKeyword(TokenType type);
 static bool isReservedOperatorKeyword(TokenType type);
 static Token makeHiddenToken(const char *text, int line);
 static bool registerVariableInTrie(const char *varName, int len);
-static bool parseSpacedIdentifier(const TokenType *delimiters, int delimiterCount,
-                                 const char *hintMessage, Token *outToken,
-                                 bool registerTrie);
+static bool parseSpacedIdentifier(const TokenType *delimiters,
+                                  int delimiterCount, const char *hintMessage,
+                                  Token *outToken, bool registerTrie);
 
 // --- ADD THESE TWO LINES ---
 static int parseDepth = 0;
@@ -343,7 +343,7 @@ static void validatePureExpression(Node *node, const char *context) {
     snprintf(message, sizeof(message),
              "Statement modifiers are not allowed %s.", context);
     errorAt(&parser.previous, ERR_SYNTAX, message,
-             "If you meant to use a ternary, add an 'else' branch.");
+            "If you meant to use a ternary, add an 'else' branch.");
   } else if (node->type == NODE_PHRASAL_CALL) {
     if (node->as.phrasalCall.argCount > 0) {
       validatePureExpression(
@@ -572,20 +572,22 @@ static bool registerVariableInTrie(const char *varName, int len) {
   return finalizePhrase(node, varName, TERMINAL_VARIABLE);
 }
 
-static bool parseSpacedIdentifier(const TokenType *delimiters, int delimiterCount,
-                                 const char *hintMessage, Token *outToken,
-                                 bool registerTrie) {
+static bool parseSpacedIdentifier(const TokenType *delimiters,
+                                  int delimiterCount, const char *hintMessage,
+                                  Token *outToken, bool registerTrie) {
   Token firstToken = parser.current;
   int line = firstToken.line;
 
   if (check(TOKEN_EOF) || check(TOKEN_NEWLINE)) {
-    errorAt(&parser.current, ERR_SYNTAX, "I was expecting a variable name here.",
+    errorAt(&parser.current, ERR_SYNTAX,
+            "I was expecting a variable name here.",
             hintMessage ? hintMessage : "Provide a valid variable name.");
     return false;
   }
   for (int i = 0; i < delimiterCount; i++) {
     if (check(delimiters[i])) {
-      errorAt(&parser.current, ERR_SYNTAX, "I was expecting a variable name here.",
+      errorAt(&parser.current, ERR_SYNTAX,
+              "I was expecting a variable name here.",
               hintMessage ? hintMessage : "Provide a valid variable name.");
       return false;
     }
@@ -593,7 +595,8 @@ static bool parseSpacedIdentifier(const TokenType *delimiters, int delimiterCoun
 
   if (!check(TOKEN_IDENTIFIER) && !check(TOKEN_FALSE) && !check(TOKEN_TRUE) &&
       !check(TOKEN_NIL)) {
-    errorAt(&parser.current, ERR_SYNTAX, "I was expecting a variable name here.",
+    errorAt(&parser.current, ERR_SYNTAX,
+            "I was expecting a variable name here.",
             hintMessage ? hintMessage : "Provide a valid variable name.");
     return false;
   }
@@ -645,17 +648,19 @@ static bool parseSpacedIdentifier(const TokenType *delimiters, int delimiterCoun
 
   if (wordCount == 1) {
     if (rootToken.type != TOKEN_IDENTIFIER) {
-      errorAt(&rootToken, ERR_SYNTAX,
-              "Reserved keyword cannot be used as a variable name.",
-              "You cannot use built-in keywords as single-word variable names.");
+      errorAt(
+          &rootToken, ERR_SYNTAX,
+          "Reserved keyword cannot be used as a variable name.",
+          "You cannot use built-in keywords as single-word variable names.");
       return false;
     }
   } else {
     if (containsOperatorKeyword) {
-      errorAt(&badKeyword, ERR_SYNTAX,
-              "Reserved keyword used inside variable name.",
-              "You cannot use reserved keywords (like 'and', 'or', 'is') inside "
-              "spaced variable names. They are only allowed in phrasal functions.");
+      errorAt(
+          &badKeyword, ERR_SYNTAX,
+          "Reserved keyword used inside variable name.",
+          "You cannot use reserved keywords (like 'and', 'or', 'is') inside "
+          "spaced variable names. They are only allowed in phrasal functions.");
       return false;
     }
     if (registerTrie) {
@@ -1429,9 +1434,9 @@ static Node *parsePhrasalInfixCall(TrieNode *argChild, Token rootToken,
                            "as a non-final argument in a phrase");
   }
 
-  Node *node = newPhrasalCallNode(mangledToken, args.items, args.count,
-                                  phraseTokens, phraseTokenCount,
-                                  rootToken.line);
+  Node *node =
+      newPhrasalCallNode(mangledToken, args.items, args.count, phraseTokens,
+                         phraseTokenCount, rootToken.line);
   freeNodeArray(&args);
   return node;
 }
@@ -1442,7 +1447,8 @@ static Node *phrasalInfix(Node *left) {
   snprintf(rootWord, sizeof(rootWord), "%.*s", rootToken.length,
            rootToken.start);
 
-  int leftArity = (left != NULL && left->type == NODE_TUPLE) ? left->as.tuple.count : 1;
+  int leftArity =
+      (left != NULL && left->type == NODE_TUPLE) ? left->as.tuple.count : 1;
 
   TrieNode *rootNode = getSignatureTrie(rootWord);
   if (rootNode != NULL) {
@@ -1479,7 +1485,8 @@ static Node *binaryInterceptor(Node *left) {
   char rootWord[256] = {0};
   snprintf(rootWord, sizeof(rootWord), "%.*s", opToken.length, opToken.start);
 
-  int leftArity = (left != NULL && left->type == NODE_TUPLE) ? left->as.tuple.count : 1;
+  int leftArity =
+      (left != NULL && left->type == NODE_TUPLE) ? left->as.tuple.count : 1;
 
   TrieNode *rootNode = getSignatureTrie(rootWord);
   if (rootNode != NULL) {
@@ -1508,7 +1515,8 @@ static Node *binaryInterceptor(Node *left) {
 
 static Node *isInterceptor(Node *left) {
   Token opToken = parser.previous;
-  int leftArity = (left != NULL && left->type == NODE_TUPLE) ? left->as.tuple.count : 1;
+  int leftArity =
+      (left != NULL && left->type == NODE_TUPLE) ? left->as.tuple.count : 1;
 
   TrieNode *rootNode = getSignatureTrie("is");
   if (rootNode != NULL) {
@@ -1589,7 +1597,8 @@ static Node *orInterceptor(Node *left) {
 
 static Node *asInterceptor(Node *left) {
   Token opToken = parser.previous;
-  int leftArity = (left != NULL && left->type == NODE_TUPLE) ? left->as.tuple.count : 1;
+  int leftArity =
+      (left != NULL && left->type == NODE_TUPLE) ? left->as.tuple.count : 1;
 
   TrieNode *rootNode = getSignatureTrie("as");
   if (rootNode != NULL) {
@@ -1625,9 +1634,9 @@ static Node *listComprehension(int line) {
 
   TokenType iterDelims[] = {TOKEN_IN, TOKEN_FROM, TOKEN_COMMA};
   Token iterator;
-  if (!parseSpacedIdentifier(
-          iterDelims, 3, "Provide a name for your loop iterator.",
-          &iterator, true)) {
+  if (!parseSpacedIdentifier(iterDelims, 3,
+                             "Provide a name for your loop iterator.",
+                             &iterator, true)) {
     return NULL;
   }
 
@@ -1638,8 +1647,8 @@ static Node *listComprehension(int line) {
     TokenType indexDelims[] = {TOKEN_IN, TOKEN_FROM};
     if (!parseSpacedIdentifier(
             indexDelims, 2,
-            "Provide a name for the index variable after the comma.",
-            &indexVar, true)) {
+            "Provide a name for the index variable after the comma.", &indexVar,
+            true)) {
       return NULL;
     }
     hasIndex = true;
@@ -1681,9 +1690,9 @@ static Node *dictComprehension(int line) {
 
   TokenType iterDelims[] = {TOKEN_IN, TOKEN_FROM, TOKEN_COMMA};
   Token iterator;
-  if (!parseSpacedIdentifier(
-          iterDelims, 3, "Provide a name for your loop iterator.",
-          &iterator, true)) {
+  if (!parseSpacedIdentifier(iterDelims, 3,
+                             "Provide a name for your loop iterator.",
+                             &iterator, true)) {
     return NULL;
   }
 
@@ -1694,8 +1703,8 @@ static Node *dictComprehension(int line) {
     TokenType indexDelims[] = {TOKEN_IN, TOKEN_FROM};
     if (!parseSpacedIdentifier(
             indexDelims, 2,
-            "Provide a name for the index variable after the comma.",
-            &indexVar, true)) {
+            "Provide a name for the index variable after the comma.", &indexVar,
+            true)) {
       return NULL;
     }
     hasIndex = true;
@@ -2244,8 +2253,9 @@ static Node *parseLValue() {
 
   if (lvalue != NULL && lvalue->type != NODE_VARIABLE &&
       lvalue->type != NODE_SUBSCRIPT && lvalue->type != NODE_PROPERTY) {
-    errorAt(&parser.previous, ERR_SYNTAX, "Invalid assignment target.",
-            "You can only assign values to variables, properties, or list items.");
+    errorAt(
+        &parser.previous, ERR_SYNTAX, "Invalid assignment target.",
+        "You can only assign values to variables, properties, or list items.");
   }
 
   return lvalue;
@@ -2642,7 +2652,8 @@ static Node *typeDeclaration() {
           int segmentArity = 0;
           if (!check(TOKEN_RIGHT_PAREN)) {
             do {
-              TokenType paramDelims[] = {TOKEN_COLON, TOKEN_COMMA, TOKEN_RIGHT_PAREN};
+              TokenType paramDelims[] = {TOKEN_COLON, TOKEN_COMMA,
+                                         TOKEN_RIGHT_PAREN};
               Token paramName;
               if (!parseSpacedIdentifier(paramDelims, 3, "Expected param name.",
                                          &paramName, true)) {
@@ -3180,9 +3191,9 @@ static Node *parseTypeAnnotation() {
   int line = parser.previous.line;
 
   TokenType annotDelims[] = {
-      TOKEN_OR, TOKEN_COMMA, TOKEN_RIGHT_PAREN, TOKEN_RIGHT_BRACKET, 
-      TOKEN_COLON, TOKEN_NEWLINE, TOKEN_EOF, TOKEN_EQUAL, TOKEN_RIGHT_BRACE
-  };
+      TOKEN_OR,         TOKEN_COMMA,   TOKEN_RIGHT_PAREN, TOKEN_RIGHT_BRACKET,
+      TOKEN_COLON,      TOKEN_NEWLINE, TOKEN_EOF,         TOKEN_EQUAL,
+      TOKEN_RIGHT_BRACE};
 
   // 1. We expect at least one Type name (e.g. 'User Account')
   Token baseTypeToken;
@@ -3209,7 +3220,8 @@ static Node *parseTypeAnnotation() {
               &unionTypeToken, false)) {
         break;
       }
-      writeNodeArray(&types, newVariableNode(unionTypeToken, unionTypeToken.line));
+      writeNodeArray(&types,
+                     newVariableNode(unionTypeToken, unionTypeToken.line));
     }
 
     Node *unionNode = newUnionTypeNode(types.items, types.count, line);
@@ -3352,7 +3364,8 @@ static Node *letDeclaration() {
     sprintf(buf, "$%d", leadingArity);
     strcat(mangled, buf);
 
-  } else if (check(TOKEN_IDENTIFIER) || check(TOKEN_FALSE) || check(TOKEN_TRUE) || check(TOKEN_NIL)) {
+  } else if (check(TOKEN_IDENTIFIER) || check(TOKEN_FALSE) ||
+             check(TOKEN_TRUE) || check(TOKEN_NIL)) {
     advance();
     rootName = parser.previous;
     writeTokenArray(&names, rootName);
@@ -3404,7 +3417,8 @@ static Node *letDeclaration() {
       int segmentArity = 0;
       if (!check(TOKEN_RIGHT_PAREN)) {
         do {
-          TokenType paramDelims[] = {TOKEN_COLON, TOKEN_COMMA, TOKEN_RIGHT_PAREN};
+          TokenType paramDelims[] = {TOKEN_COLON, TOKEN_COMMA,
+                                     TOKEN_RIGHT_PAREN};
           Token paramName;
           if (!parseSpacedIdentifier(
                   paramDelims, 3,
@@ -3497,8 +3511,7 @@ static Node *letDeclaration() {
     }
     while (match(TOKEN_COMMA)) {
       if (check(TOKEN_LEFT_PAREN)) {
-        errorAt(&parser.current, ERR_SYNTAX,
-                "Variables cannot have arguments.",
+        errorAt(&parser.current, ERR_SYNTAX, "Variables cannot have arguments.",
                 "You used parentheses in a variable declaration list.");
         advance();
         break;
@@ -3529,9 +3542,10 @@ static Node *letDeclaration() {
 
     if (names.count == 1 && rootName.type != TOKEN_IDENTIFIER &&
         strchr(mangledVar, ' ') == NULL) {
-      errorAt(&rootName, ERR_SYNTAX,
-              "Reserved keyword cannot be used as a variable name.",
-              "You cannot use built-in keywords as single-word variable names.");
+      errorAt(
+          &rootName, ERR_SYNTAX,
+          "Reserved keyword cannot be used as a variable name.",
+          "You cannot use built-in keywords as single-word variable names.");
     }
 
     if (containsKeyword) {
@@ -3668,8 +3682,6 @@ static Node *grouping() {
   }
 }
 
-
-
 static Node *parsePropertySignatureBody(Token receiverName, Node *receiverType,
                                         int line) {
   consumeHint(TOKEN_IDENTIFIER, ERR_SYNTAX, "Expected property name.", "");
@@ -3705,7 +3717,8 @@ static Node *parsePropertySignatureBody(Token receiverName, Node *receiverType,
         int segmentArity = 0;
         if (!check(TOKEN_RIGHT_PAREN)) {
           do {
-            TokenType paramDelims[] = {TOKEN_COLON, TOKEN_COMMA, TOKEN_RIGHT_PAREN};
+            TokenType paramDelims[] = {TOKEN_COLON, TOKEN_COMMA,
+                                       TOKEN_RIGHT_PAREN};
             Token paramName;
             if (!parseSpacedIdentifier(
                     paramDelims, 3,

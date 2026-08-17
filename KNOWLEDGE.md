@@ -89,10 +89,12 @@ let nil flag be false
 let first name, last name be "Munachiso", "Ukpai"
 let a, middle name, c be 1, "Grace", 3
 let player score, high score be 100 # Broadcast single value to multiple variables
+```
 
 > [!NOTE]
 > **Single-Evaluation Broadcast**: In a broadcast assignment (e.g. `let a, b be f()` or `set a, b to [1, 2]`), the right-hand expression is evaluated exactly **once**. All target variables are assigned a reference to the exact same resulting value in memory.
 
+```moon
 # Loop iterators and comprehensions with multi-word and literal-prefixed variables
 for each false price in [3.63, 4.30, 40.0]:
   show false price
@@ -125,6 +127,7 @@ update x - 10     # x is now 95
   let name be "Moon"
   let greeting be "Welcome to `name` language!"
   ```
+  *Note on String Operations*: The `+` operator concatenates strings, and the `*` operator repeats strings by a numeric factor (e.g., `"a" * 3` evaluates to `"aaa"`). Fractional multipliers are truncated to integers (`"a" * 2.5` becomes `"aa"`), and zero or negative multipliers return an empty string `""`.
 
 ### 2.4 Collections: Lists, Dictionaries & Ranges
 ```moon
@@ -983,13 +986,14 @@ When implementing new features or bug fixes in Moon, follow this exact step-by-s
    ```
    (Optionally run `npm run dev` to test the interactive playground in the browser).
 6. **Reconcile Knowledge Base**: If any new syntax, standard library function, compiler feature, VM behavior, or architectural design was added, modified, or learned, update `/home/emrys/moon/KNOWLEDGE.md` to reflect the changes before committing.
-7. **Commit Moon Repository**:
+7. **Update Project Documentation**: Whenever updating the `docs/MOON-v3.md` document, you must generate a stripped plain text version using `python3 scripts/strip_markdown.py`, and then use `pandoc` to generate a `.docx` version of the `.md` file.
+8. **Commit Moon Repository**:
    ```bash
    cd /home/emrys/moon
    git add .
    git commit -m "feat(core): implement feature with tests"
    ```
-8. **Commit Moon-Web Repository**:
+9. **Commit Moon-Web Repository**:
    ```bash
    cd /home/emrys/moon-web
    git add .

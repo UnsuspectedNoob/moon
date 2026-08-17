@@ -148,6 +148,29 @@ bool isFalsey(Value value) {
   return IS_NIL(value) || (IS_BOOL(value) && !AS_BOOL(value));
 }
 
+static void repeatString(ObjString* str, double countVal) {
+  int count = (int)countVal;
+  pop();
+  pop();
+  
+  if (count <= 0) {
+    push(OBJ_VAL(copyString("", 0)));
+    return;
+  }
+  
+  flattenString(str);
+  
+  int newLength = str->length * count;
+  char* heapChars = ALLOCATE(char, newLength + 1);
+  
+  for (int i = 0; i < count; i++) {
+    memcpy(heapChars + (i * str->length), str->chars, str->length);
+  }
+  heapChars[newLength] = '\0';
+  
+  push(OBJ_VAL(takeString(heapChars, newLength)));
+}
+
 static void concatenate() {
   ObjString *right = AS_STRING(peek(0));
   ObjString *left = AS_STRING(peek(1));
@@ -846,8 +869,26 @@ TARGET_OP_SUBTRACT: {
   DISPATCH();
 }
 
+
 TARGET_OP_MULTIPLY: {
-  BINARY_OP(NUMBER_VAL, *, "*");
+  Value b = peek(0);
+  Value a = peek(1);
+
+  if (IS_NUMBER(a) && IS_NUMBER(b)) {
+    double result = AS_NUMBER(a) * AS_NUMBER(b);
+    pop();
+    pop();
+    push(NUMBER_VAL(result));
+  } else if (IS_STRING(a) && IS_NUMBER(b)) {
+    repeatString(AS_STRING(a), AS_NUMBER(b));
+  } else if (IS_NUMBER(a) && IS_STRING(b)) {
+    repeatString(AS_STRING(b), AS_NUMBER(a));
+  } else {
+    THROW_ERROR(ERR_TYPE,
+                "Math operations require numbers or a string and a number.",
+                "You tried to use '*' to combine a %s and a %s.", TYPE_NAME(a),
+                TYPE_NAME(b));
+  }
   DISPATCH();
 }
 
