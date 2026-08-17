@@ -16,6 +16,7 @@ static Value upperNative(int argCount, Value *args) {
     return NIL_VAL; // Type Shield
 
   ObjString *str = AS_STRING(args[0]);
+  flattenString(str);
   char *heapChars = ALLOCATE(char, str->length + 1);
 
   for (int i = 0; i < str->length; i++) {
@@ -33,6 +34,7 @@ static Value lowerNative(int argCount, Value *args) {
     return NIL_VAL;
 
   ObjString *str = AS_STRING(args[0]);
+  flattenString(str);
   char *heapChars = ALLOCATE(char, str->length + 1);
 
   for (int i = 0; i < str->length; i++) {
@@ -50,6 +52,7 @@ static Value trimNative(int argCount, Value *args) {
     return NIL_VAL;
 
   ObjString *str = AS_STRING(args[0]);
+  flattenString(str);
   if (str->length == 0)
     return args[0]; // Empty string
 
@@ -75,6 +78,8 @@ static Value splitNative(int argCount, Value *args) {
 
   ObjString *string = AS_STRING(args[0]);
   ObjString *delim = AS_STRING(args[1]);
+  flattenString(string);
+  flattenString(delim);
 
   ObjList *list = newList();
   push(OBJ_VAL(list)); // GC Protection!
