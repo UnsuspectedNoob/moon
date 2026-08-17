@@ -486,7 +486,6 @@ struct sNode {
   NodeType type;
   Node *parent;
   int line;
-  bool usesIt;    // Implicit pronoun propagation flag
   union {
     LiteralPayload literal;
     VariablePayload variable;
@@ -519,7 +518,6 @@ struct sNode {
 };
 ```
 
-### 5.2 Implicit Subject (`usesIt`) Propagation
 
 ### 5.3 Iterative DFS Memory Reclamation (`freeNode`)
 Recursive AST destruction in C can easily overflow the execution stack on deep ASTs or cyclic graphs. Moon implements an iterative worklist-based DFS traversal in `freeNode(Node *root)`:

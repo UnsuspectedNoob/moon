@@ -85,7 +85,6 @@
 - **Description**: Prefix rules for string interpolation (`` ` ``). These functions alternate between scanning string chunks and recursively parsing the embedded expressions, flattening them into an `InterpolationPayload`.
 
 ### `static Node *implicitIt()`
-- **Description**: Handles the magic `it` keyword, tagging the generated node with `usesIt = true` to force lambda compilation higher up the tree.
 
 ### `static Node *castExpression(Node *left)`
 - **Description**: Infix rule for the `as` keyword. Handles runtime type-casting (e.g., `x as String`).

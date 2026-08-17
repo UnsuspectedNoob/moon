@@ -980,7 +980,7 @@ Figure 3.1: Complete 6-Stage Compiler and Virtual Machine Execution Pipeline
 
 As illustrated in Figure 3.1, the MOON system architecture is organized as a feed-forward, multi-tier compilation and execution engine engineered for high throughput, predictable memory consumption, and expressive human-centric language semantics. The pipeline commences at Stage 1 (Lexical Analysis), where raw UTF-8 source text streams (*.moon) are ingested by a high-performance zero-allocation scanner. Operating via sliding-window character pointers directly into the source buffer, the scanner extracts lexical tokens without intermediate heap allocations. It handles token classification across the 36-keyword lexicon, enforces column-aligned multiline comment blocks (##) without requiring explicit closing delimiters, and executes a context-sensitive state machine to track nested string interpolation depths across TOKEN_STRING_OPEN, TOKEN_STRING_MIDDLE, and TOKEN_STRING_CLOSE tokens.
 
-The resulting token stream is handed off to Stage 2 (Syntactic Analysis), which features a hybrid dual-engine parser uniting Top-Down Operator Precedence (Pratt parsing across 12 distinct binding levels) with a deterministic Signature Prefix Trie (SigTrie DFA). The SigTrie DFA disambiguates natural multi-word phrasal subroutines, infix phrases, and possessive extension methods in O(K) lookup time (where K represents phrase token length). To prevent grammatical ambiguity and eliminate speculative backtracking, delimiter-bounded lookahead parsing (parseSpacedIdentifier) and expression boundary guards (canStartExpression) resolve coexisting variable identifiers and overloaded phrasal signatures deterministically. The parser transforms the valid token stream into a typed Abstract Syntax Tree (AST) constructed from uniform tagged-union Node structures, concurrently propagating implicit comparison subject flags (usesIt) across expression boundaries.
+The resulting token stream is handed off to Stage 2 (Syntactic Analysis), which features a hybrid dual-engine parser uniting Top-Down Operator Precedence (Pratt parsing across 12 distinct binding levels) with a deterministic Signature Prefix Trie (SigTrie DFA). The SigTrie DFA disambiguates natural multi-word phrasal subroutines, infix phrases, and possessive extension methods in O(K) lookup time (where K represents phrase token length). To prevent grammatical ambiguity and eliminate speculative backtracking, delimiter-bounded lookahead parsing (parseSpacedIdentifier) and expression boundary guards (canStartExpression) resolve coexisting variable identifiers and overloaded phrasal signatures deterministically. The parser transforms the valid token stream into a typed Abstract Syntax Tree (AST) constructed from uniform tagged-union Node structures.
 
 In Stage 3 (Bytecode Generation), the AST code generator recursively walks the syntax tree to synthesize a compact, linear bytecode Chunk. The compiler tracks lexical scopes using contiguous stack local arrays (Local locals[]), resolves symbol bindings, performs constant pool deduplication, and backpatches forward jump addresses for structured control-flow constructs. Dedicated bytecode sequences are emitted to support MOON-specific runtime semantics, including ghost frame scope sliding, multiple-variable unpacking, and sticky comparison subject registers (OP_PUSH_STICKY, OP_LOAD_STICKY, OP_POP_STICKY) that eliminate side-effect duplication during chained inequality evaluations.
 
@@ -1500,7 +1500,6 @@ In conventional compilers, evaluating chained expressions like 1 < x <= 10 naive
 * If true, the compiler emits OP_LOAD_STICKY to reload the cached operand on top of the operand stack in O(1) time without re-evaluation, proceeding to compute score < 100.
 * Upon completing the chain, OP_POP_STICKY restores the previous sticky register context.
 
-Implicit Pronoun Modifiers (usesIt)
 
 ------------------------------------------------------------------------
 
@@ -2299,7 +2298,6 @@ struct sNode {
   NodeType type;
   Node *parent;
   int line;
-  bool usesIt;
 
   union {
     LiteralPayload literal;
