@@ -434,32 +434,32 @@ static void analyzeNode(Node *node) {
     break;
   }
 
-  case NODE_COMPREHENSION: {
+  case NODE_INLINE_FOR: {
     currentScopeDepth++;
     char iterName[64];
-    int len = node->as.comprehension.iterator.length < 63
-                  ? node->as.comprehension.iterator.length
+    int len = node->as.forStmt.iterator.length < 63
+                  ? node->as.forStmt.iterator.length
                   : 63;
-    strncpy(iterName, node->as.comprehension.iterator.start, len);
+    strncpy(iterName, node->as.forStmt.iterator.start, len);
     iterName[len] = '\0';
     registerSymbol(iterName, LSP_TYPE_UNKNOWN, NULL,
-                   node->as.comprehension.iterator.line,
-                   node->as.comprehension.iterator.column);
+                   node->as.forStmt.iterator.line,
+                   node->as.forStmt.iterator.column);
 
-    if (node->as.comprehension.hasIndex) {
+    if (node->as.forStmt.hasIndex) {
       char idxName[64];
-      int idxLen = node->as.comprehension.indexVar.length < 63
-                       ? node->as.comprehension.indexVar.length
+      int idxLen = node->as.forStmt.indexVar.length < 63
+                       ? node->as.forStmt.indexVar.length
                        : 63;
-      strncpy(idxName, node->as.comprehension.indexVar.start, idxLen);
+      strncpy(idxName, node->as.forStmt.indexVar.start, idxLen);
       idxName[idxLen] = '\0';
       registerSymbol(idxName, LSP_TYPE_NUMBER, NULL,
-                   node->as.comprehension.indexVar.line,
-                   node->as.comprehension.indexVar.column);
+                   node->as.forStmt.indexVar.line,
+                   node->as.forStmt.indexVar.column);
     }
 
-    analyzeNode(node->as.comprehension.sequence);
-    analyzeNode(node->as.comprehension.body);
+    analyzeNode(node->as.forStmt.sequence);
+    analyzeNode(node->as.forStmt.body);
 
     if (!isWalkingPaused)
       popScope();

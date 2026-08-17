@@ -2444,8 +2444,39 @@ TARGET_OP_KEEP_LIST: {
                 "Internal Error");
   }
 
-  // 2. MUTATE: Even if this triggers GC, 'item' is safely on the stack.
-  appendList(AS_LIST(listVal), item);
+  ObjList *list = AS_LIST(listVal);
+
+  if (IS_RANGE(item)) {
+    ObjRange *range = AS_RANGE(item);
+    double start = range->start;
+    double end = range->end;
+    double step = range->step;
+
+    if (start <= end && step > 0) {
+      int count = (int)floor((end - start) / step) + 1;
+      if (list->capacity < list->count + count) {
+        int newCapacity = list->count + count;
+        list->items = GROW_ARRAY(Value, list->items, list->capacity, newCapacity);
+        list->capacity = newCapacity;
+      }
+      for (int k = 0; k < count; k++) {
+        list->items[list->count++] = NUMBER_VAL(start + (k * step));
+      }
+    } else if (start >= end && step > 0) {
+      int count = (int)floor((start - end) / step) + 1;
+      if (list->capacity < list->count + count) {
+        int newCapacity = list->count + count;
+        list->items = GROW_ARRAY(Value, list->items, list->capacity, newCapacity);
+        list->capacity = newCapacity;
+      }
+      for (int k = 0; k < count; k++) {
+        list->items[list->count++] = NUMBER_VAL(start - (k * step));
+      }
+    }
+  } else {
+    // 2. MUTATE: Even if this triggers GC, 'item' is safely on the stack.
+    appendList(list, item);
+  }
 
   // 3. POP: Cleanup
   pop();

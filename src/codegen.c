@@ -275,6 +275,7 @@ static void walkNode(Node *node) {
     break;
   }
 
+  case NODE_INLINE_FOR:
   case NODE_FOR: {
     // --- SCOPE 1: The Outer Loop Scope ---
     beginScope();
@@ -454,36 +455,103 @@ static void walkNode(Node *node) {
   }
 
   case NODE_LIST: {
+    bool hasInlineFor = false;
     for (int i = 0; i < node->as.list.count; i++) {
-      walkNode(node->as.list.items[i]);
-      current->temporaries++; // <-- TRACK EACH ITEM
+      if (node->as.list.items[i] != NULL &&
+          node->as.list.items[i]->type == NODE_INLINE_FOR) {
+        hasInlineFor = true;
+        break;
+      }
     }
 
-    emitByte(OP_BUILD_LIST);
-    uint16_t count = (uint16_t)node->as.list.count;
-    emitByte((count >> 8) & 0xff); // High byte
-    emitByte(count & 0xff);        // Low byte
+    if (hasInlineFor) {
+      beginScope();
+      emitByte(OP_BUILD_LIST);
+      emitBytes(0, 0);
 
-    // UNTRACK ALL ITEMS
-    current->temporaries -= node->as.list.count;
+      Token accToken = syntheticToken(" acc");
+      addLocal(accToken);
+      markInitialized();
+
+      for (int i = 0; i < node->as.list.count; i++) {
+        Node *item = node->as.list.items[i];
+        if (item->type == NODE_INLINE_FOR) {
+          walkNode(item);
+        } else {
+          walkNode(item);
+          int accSlot = resolveLocal(current, &accToken);
+          emitBytes(OP_KEEP_LIST, (uint8_t)accSlot);
+        }
+      }
+
+      current->scopeDepth--;
+      current->localCount--;
+    } else {
+      for (int i = 0; i < node->as.list.count; i++) {
+        walkNode(node->as.list.items[i]);
+        current->temporaries++; // <-- TRACK EACH ITEM
+      }
+
+      emitByte(OP_BUILD_LIST);
+      uint16_t count = (uint16_t)node->as.list.count;
+      emitByte((count >> 8) & 0xff); // High byte
+      emitByte(count & 0xff);        // Low byte
+
+      // UNTRACK ALL ITEMS
+      current->temporaries -= node->as.list.count;
+    }
     break;
   }
 
   case NODE_DICT: {
-    for (int i = 0; i < node->as.dictExpr.count; i++) {
-      walkNode(node->as.dictExpr.keys[i]);
-      current->temporaries++; // <-- TRACK KEY
-      walkNode(node->as.dictExpr.values[i]);
-      current->temporaries++; // <-- TRACK VALUE
+    bool hasInlineFor = false;
+    for (int i = 0; i < node->as.dict.count; i++) {
+      if (node->as.dict.values[i] != NULL &&
+          node->as.dict.values[i]->type == NODE_INLINE_FOR) {
+        hasInlineFor = true;
+        break;
+      }
     }
 
-    emitByte(OP_BUILD_DICT);
-    uint16_t count = (uint16_t)node->as.dictExpr.count;
-    emitByte((count >> 8) & 0xff); // High byte
-    emitByte(count & 0xff);        // Low byte
+    if (hasInlineFor) {
+      beginScope();
+      emitByte(OP_BUILD_DICT);
+      emitBytes(0, 0);
 
-    // UNTRACK ALL KEYS AND VALUES
-    current->temporaries -= (node->as.dictExpr.count * 2);
+      Token accToken = syntheticToken(" acc");
+      addLocal(accToken);
+      markInitialized();
+
+      for (int i = 0; i < node->as.dict.count; i++) {
+        Node *key = node->as.dict.keys[i];
+        Node *val = node->as.dict.values[i];
+        if (val->type == NODE_INLINE_FOR) {
+          walkNode(val); // In dict, the value holds the loop!
+        } else {
+          walkNode(key);
+          walkNode(val);
+          int accSlot = resolveLocal(current, &accToken);
+          emitBytes(OP_KEEP_DICT, (uint8_t)accSlot);
+        }
+      }
+
+      current->scopeDepth--;
+      current->localCount--;
+    } else {
+      for (int i = 0; i < node->as.dict.count; i++) {
+        walkNode(node->as.dict.keys[i]);
+        walkNode(node->as.dict.values[i]);
+        current->temporaries += 2; // <-- TRACK KEY AND VALUE
+      }
+
+      emitByte(OP_BUILD_DICT);
+      uint16_t count = (uint16_t)node->as.dict.count;
+      emitByte((count >> 8) & 0xff); // High byte
+      emitByte(count & 0xff);        // Low byte
+
+      // UNTRACK ALL ITEMS
+      current->temporaries -= (node->as.dict.count * 2);
+    }
     break;
   }
 
@@ -995,96 +1063,6 @@ static void walkNode(Node *node) {
     break;
   }
 
-  case NODE_COMPREHENSION: {
-    // --- SCOPE 1: The Ghost Variables ---
-    beginScope();
-
-    // 1. Sequence
-    walkNode(node->as.comprehension.sequence);
-    addLocal(syntheticToken(" seq"));
-    markInitialized();
-
-    // 2. Iterator Setup
-    emitByte(OP_GET_ITER);
-    addLocal(syntheticToken(" iter"));
-    markInitialized();
-
-    // 3. The Accumulator!
-    // OP_BUILD_LIST takes an initial count. We start empty, so we pass 0!
-    if (node->as.comprehension.isDict) {
-      emitByte(OP_BUILD_DICT);
-      emitBytes(0, 0);
-    } else {
-      emitByte(OP_BUILD_LIST);
-      emitBytes(0, 0);
-    }
-    addLocal(syntheticToken(" acc"));
-    markInitialized();
-
-    // 4. Mark Loop Top
-    int loopStart = currentChunk()->count;
-    CompilerLoop loop;
-    startLoop(&loop, loopStart);
-
-    // --- THE UPGRADED LOOP WIRING ---
-    // Replace the old iterSlot and jump logic with this in BOTH places:
-    Token iterTok = syntheticToken(" iter");
-    int iterSlot = resolveLocal(current, &iterTok);
-
-    emitForIter(iterSlot);
-    emitByte(0xff); // Placeholder for High Jump Byte
-    emitByte(0xff); // Placeholder for Low Jump Byte
-    int exitJump = currentChunk()->count - 2;
-
-    // --- SCOPE 2: The User Variables ---
-    beginScope();
-
-    // 5. Register the Loop Variable (It's physically sitting on top of the
-    // stack!)
-    addLocal(node->as.comprehension.iterator);
-    markInitialized();
-
-    if (node->as.comprehension.hasIndex) {
-      Token iterTok = syntheticToken(" iter");
-      int iterSlot = resolveLocal(current, &iterTok);
-
-      emitGetIterValue(iterSlot);
-
-      addLocal(node->as.comprehension.indexVar);
-      markInitialized();
-    }
-
-    // 6. Execute the body
-    walkNode(node->as.comprehension.body);
-
-    // 7. Inner Cleanup
-    endScope(); // Pops the user's iterator variables
-
-    // 8. Loop mechanics
-    emitLoop(loopStart);
-    patchJump(exitJump);
-    endLoop();
-
-    // --- THE SCOPE SLIDE (Memory Magic) ---
-    Token seqTok2 = syntheticToken(" seq");
-    Token accTok2 = syntheticToken(" acc");
-    int seqSlot = resolveLocal(current, &seqTok2);
-    int accSlot = resolveLocal(current, &accTok2);
-
-    // Copy the List/Dict from the 'acc' slot down into the 'seq' slot
-    emitGetLocal(accSlot);
-    emitSetLocal(seqSlot);
-    emitByte(OP_POP); // Pop the value OP_SET_LOCAL left on the stack
-
-    // 9. Clean up ghost variables manually!
-    // We want to pop `acc` and `iter`, but leave `seq` on the stack because
-    // it now holds our constructed list, and an expression must leave 1 value!
-    current->scopeDepth--;
-    current->localCount -= 3;
-    emitBytes(OP_POP_N, 2);
-
-    break;
-  }
 
   case NODE_KEEP: {
     Token accTok = syntheticToken(" acc");

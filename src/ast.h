@@ -41,11 +41,11 @@ typedef enum {
   NODE_BIND_STICKY,
   NODE_GROUPING,
   NODE_UNION_TYPE,
-  NODE_COMPREHENSION,
   NODE_KEEP,
   NODE_CHAIN,
   NODE_PHRASAL_METHOD_CALL,
-  NODE_EXTENSION_METHOD
+  NODE_EXTENSION_METHOD,
+  NODE_INLINE_FOR
 } NodeType;
 
 // Forward declaration
@@ -211,14 +211,6 @@ typedef struct {
   int count;
 } UnionTypePayload;
 
-typedef struct {
-  Token iterator;
-  Token indexVar;
-  bool hasIndex;
-  Node *sequence;
-  Node *body;
-  bool isDict; // Are we building a List or a Dict?
-} ComprehensionPayload;
 
 typedef struct {
   Node *key; // NULL if it's for a list!
@@ -230,7 +222,6 @@ struct sNode {
   NodeType type;
   Node *parent;
   int line;
-  bool usesIt;
 
   union {
     LiteralPayload literal;
@@ -260,7 +251,6 @@ struct sNode {
     InstantiatePayload instantiate;
     LoadPayload loadStmt;
     UnionTypePayload unionType;
-    ComprehensionPayload comprehension;
     KeepPayload keepStmt;
     ChainPayload chain;
     PhrasalMethodCallPayload phrasalMethodCall;
@@ -291,6 +281,8 @@ Node *newLogicalNode(Node *left, Token opToken, Node *right, int line);
 Node *newWhileNode(Node *condition, Node *body, int line);
 Node *newForNode(Token iterator, Token indexVar, bool hasIndex, Node *sequence,
                  Node *body, int line);
+Node *newInlineForNode(Token iterator, Token indexVar, bool hasIndex, Node *sequence,
+                       Node *body, int line);
 Node *newBreakNode(int line);
 Node *newSkipNode(int line);
 

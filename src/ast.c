@@ -14,7 +14,7 @@ static Node *allocateNode(NodeType type, int line) {
   node->type = type;
   node->parent = NULL; // Default to NULL, parser links this later
   node->line = line;
-  node->usesIt = false;
+
   return node;
 }
 
@@ -31,7 +31,7 @@ Node *newBinaryNode(Node *left, Token opToken, Node *right, int line) {
   node->type = NODE_BINARY;
   node->line = line;
   node->parent = NULL;
-  node->usesIt = (left && left->usesIt) || (right && right->usesIt);
+
   node->as.binary.left = left;
   node->as.binary.opToken = opToken;
   node->as.binary.right = right;
@@ -46,15 +46,9 @@ Node *newBinaryNode(Node *left, Token opToken, Node *right, int line) {
 
 Node *newIfNode(Node *condition, Node *thenBranch, Node *elseBranch, int line) {
   Node *node = allocateNode(NODE_IF, line);
-  if (condition != NULL && condition->usesIt) {
-    node->usesIt = true;
-  }
-  if (thenBranch != NULL && thenBranch->usesIt) {
-    node->usesIt = true;
-  }
-  if (elseBranch != NULL && elseBranch->usesIt) {
-    node->usesIt = true;
-  }
+
+
+
   node->as.ifStmt.condition = condition;
   node->as.ifStmt.thenBranch = thenBranch;
   node->as.ifStmt.elseBranch = elseBranch;
@@ -73,7 +67,7 @@ Node *newVariableNode(Token name, int line) {
   Node *node = allocateNode(NODE_VARIABLE, line);
   if (name.length == 3 && name.start[0] == ' ' && name.start[1] == 'i' &&
       name.start[2] == 't') {
-    node->usesIt = true;
+
   }
   node->as.variable.name = name;
   return node;
@@ -81,9 +75,7 @@ Node *newVariableNode(Token name, int line) {
 
 Node *newUnaryNode(Token opToken, Node *right, int line) {
   Node *node = allocateNode(NODE_UNARY, line);
-  if (right != NULL && right->usesIt) {
-    node->usesIt = true;
-  }
+
   node->as.unary.opToken = opToken;
   node->as.unary.right = right;
   if (right != NULL)
@@ -93,15 +85,9 @@ Node *newUnaryNode(Token opToken, Node *right, int line) {
 
 Node *newRangeNode(Node *start, Node *end, Node *step, int line) {
   Node *node = allocateNode(NODE_RANGE, line);
-  if (start != NULL && start->usesIt) {
-    node->usesIt = true;
-  }
-  if (end != NULL && end->usesIt) {
-    node->usesIt = true;
-  }
-  if (step != NULL && step->usesIt) {
-    node->usesIt = true;
-  }
+
+
+
   node->as.range.start = start;
   node->as.range.end = end;
   node->as.range.step = step;
@@ -118,8 +104,7 @@ Node *newListNode(Node **items, int count, int line) {
   Node *node = allocateNode(NODE_LIST, line);
   if (items != NULL) {
     for (int i = 0; i < count; i++) {
-      if (items[i] != NULL && items[i]->usesIt)
-        node->usesIt = true;
+
     }
   }
   node->as.list.count = count;
@@ -136,8 +121,7 @@ Node *newTupleNode(Node **items, int count, int line) {
   Node *node = allocateNode(NODE_TUPLE, line);
   if (items != NULL) {
     for (int i = 0; i < count; i++) {
-      if (items[i] != NULL && items[i]->usesIt)
-        node->usesIt = true;
+
     }
   }
   node->as.tuple.count = count;
@@ -155,14 +139,12 @@ Node *newDictNode(Node **keys, Node **values, int count, int line) {
   Node *node = allocateNode(NODE_DICT, line);
   if (keys != NULL) {
     for (int i = 0; i < count; i++) {
-      if (keys[i] != NULL && keys[i]->usesIt)
-        node->usesIt = true;
+
     }
   }
   if (values != NULL) {
     for (int i = 0; i < count; i++) {
-      if (values[i] != NULL && values[i]->usesIt)
-        node->usesIt = true;
+
     }
   }
 
@@ -186,12 +168,8 @@ Node *newDictNode(Node **keys, Node **values, int count, int line) {
 
 Node *newSubscriptNode(Node *left, Node *index, int line) {
   Node *node = allocateNode(NODE_SUBSCRIPT, line);
-  if (left != NULL && left->usesIt) {
-    node->usesIt = true;
-  }
-  if (index != NULL && index->usesIt) {
-    node->usesIt = true;
-  }
+
+
   node->as.subscript.left = left;
   node->as.subscript.index = index;
   if (left)
@@ -210,8 +188,7 @@ Node *newBlockNode(Node **statements, int count, int line) {
   Node *node = allocateNode(NODE_BLOCK, line);
   if (statements != NULL) {
     for (int i = 0; i < count; i++) {
-      if (statements[i] != NULL && statements[i]->usesIt)
-        node->usesIt = true;
+
     }
   }
   node->as.block.count = count;
@@ -229,14 +206,12 @@ Node *newSetNode(Node **targets, int targetCount, Node **values, int valueCount,
   Node *node = allocateNode(NODE_SET, line);
   if (targets != NULL) {
     for (int i = 0; i < targetCount; i++) {
-      if (targets[i] != NULL && targets[i]->usesIt)
-        node->usesIt = true;
+
     }
   }
   if (values != NULL) {
     for (int i = 0; i < valueCount; i++) {
-      if (values[i] != NULL && values[i]->usesIt)
-        node->usesIt = true;
+
     }
   }
 
@@ -262,9 +237,7 @@ Node *newSetNode(Node **targets, int targetCount, Node **values, int valueCount,
 
 Node *newSingleExprNode(NodeType type, Node *expression, int line) {
   Node *node = allocateNode(type, line); // Used for SHOW, RETURN, EXPR_STMT
-  if (expression != NULL && expression->usesIt) {
-    node->usesIt = true;
-  }
+
   node->as.singleExpr.expression = expression;
   if (expression != NULL)
     expression->parent = node;
@@ -273,12 +246,8 @@ Node *newSingleExprNode(NodeType type, Node *expression, int line) {
 
 Node *newLogicalNode(Node *left, Token opToken, Node *right, int line) {
   Node *node = allocateNode(NODE_LOGICAL, line);
-  if (left != NULL && left->usesIt) {
-    node->usesIt = true;
-  }
-  if (right != NULL && right->usesIt) {
-    node->usesIt = true;
-  }
+
+
   node->as.binary.left = left; // We can reuse the binary payload structurally
   node->as.binary.opToken = opToken;
   node->as.binary.right = right;
@@ -293,12 +262,8 @@ Node *newLogicalNode(Node *left, Token opToken, Node *right, int line) {
 
 Node *newWhileNode(Node *condition, Node *body, int line) {
   Node *node = allocateNode(NODE_WHILE, line);
-  if (condition != NULL && condition->usesIt) {
-    node->usesIt = true;
-  }
-  if (body != NULL && body->usesIt) {
-    node->usesIt = true;
-  }
+
+
   node->as.whileStmt.condition = condition;
   node->as.whileStmt.body = body;
   if (condition != NULL)
@@ -312,9 +277,7 @@ Node *newWhileNode(Node *condition, Node *body, int line) {
 Node *newForNode(Token iterator, Token indexVar, bool hasIndex, Node *sequence,
                  Node *body, int line) {
   Node *node = allocateNode(NODE_FOR, line);
-  if (sequence != NULL && sequence->usesIt) {
-    node->usesIt = true;
-  }
+
   node->as.forStmt.iterator = iterator;
   node->as.forStmt.indexVar = indexVar; // <--- NEW
   node->as.forStmt.hasIndex = hasIndex; // <--- NEW
@@ -332,7 +295,7 @@ Node *newBreakNode(int line) {
   node->type = NODE_BREAK;
   node->parent = NULL;
   node->line = line;
-  node->usesIt = false;
+
   return node;
 }
 
@@ -341,7 +304,7 @@ Node *newSkipNode(int line) {
   node->type = NODE_SKIP;
   node->parent = NULL;
   node->line = line;
-  node->usesIt = false;
+
   return node;
 }
 
@@ -350,8 +313,7 @@ Node *newPhrasalCallNode(Token mangledName, Node **args, int argCount,
   Node *node = allocateNode(NODE_PHRASAL_CALL, line);
   if (args != NULL) {
     for (int i = 0; i < argCount; i++) {
-      if (args[i] != NULL && args[i]->usesIt)
-        node->usesIt = true;
+
     }
   }
   node->as.phrasalCall.mangledName = mangledName;
@@ -375,13 +337,10 @@ Node *newPhrasalCallNode(Token mangledName, Node **args, int argCount,
 Node *newPhrasalMethodCallNode(Node *target, Token mangledName, Node **args,
                                int argCount, int line) {
   Node *node = allocateNode(NODE_PHRASAL_METHOD_CALL, line);
-  if (target != NULL && target->usesIt) {
-    node->usesIt = true;
-  }
+
   if (args != NULL) {
     for (int i = 0; i < argCount; i++) {
-      if (args[i] != NULL && args[i]->usesIt)
-        node->usesIt = true;
+
     }
   }
   node->as.phrasalMethodCall.target = target;
@@ -432,8 +391,7 @@ Node *newLetNode(Token *names, int nameCount, Node **exprs, int exprCount,
   Node *node = allocateNode(NODE_LET, line);
   if (exprs != NULL) {
     for (int i = 0; i < exprCount; i++) {
-      if (exprs[i] != NULL && exprs[i]->usesIt)
-        node->usesIt = true;
+
     }
   }
 
@@ -463,8 +421,7 @@ Node *newInterpolationNode(Node **parts, int partCount, int line) {
   Node *node = allocateNode(NODE_INTERPOLATION, line);
   if (parts != NULL) {
     for (int i = 0; i < partCount; i++) {
-      if (parts[i] != NULL && parts[i]->usesIt)
-        node->usesIt = true;
+
     }
   }
   node->as.interpolation.partCount = partCount;
@@ -480,9 +437,7 @@ Node *newInterpolationNode(Node **parts, int partCount, int line) {
 
 Node *newPropertyNode(Node *target, Token name, int line) {
   Node *node = allocateNode(NODE_PROPERTY, line);
-  if (target != NULL && target->usesIt) {
-    node->usesIt = true;
-  }
+
   node->as.property.target = target;
   node->as.property.name = name;
   if (target != NULL)
@@ -531,9 +486,7 @@ Node *newTypeNode(Token name, Token *propertyNames, Node **defaultValues,
 Node *newInstantiateNode(Node *target, Token *propertyNames, Node **values,
                          int count, int line) {
   Node *node = allocateNode(NODE_INSTANTIATE, line);
-  if (target != NULL && target->usesIt) {
-    node->usesIt = true;
-  }
+
   node->as.instantiate.target = target;
   node->as.instantiate.count = count;
   node->as.instantiate.propertyNames = ALLOCATE(Token, count);
@@ -553,12 +506,8 @@ Node *newInstantiateNode(Node *target, Token *propertyNames, Node **values,
 
 Node *newCastNode(Node *left, Node *right, int line) {
   Node *node = allocateNode(NODE_CAST, line);
-  if (left != NULL && left->usesIt) {
-    node->usesIt = true;
-  }
-  if (right != NULL && right->usesIt) {
-    node->usesIt = true;
-  }
+
+
   node->as.cast.left = left;
   node->as.cast.right = right;
   if (left)
@@ -579,10 +528,10 @@ Node *newChainNode(Node *firstExpr, int line) {
 
   if (firstExpr) {
     firstExpr->parent = node;
-    node->usesIt = firstExpr->usesIt;
+
     writeNodeArray(&node->as.chain.expressions, firstExpr);
   } else {
-    node->usesIt = false;
+
   }
 
   return node;
@@ -598,8 +547,7 @@ Node *newUnionTypeNode(Node **types, int count, int line) {
   Node *node = allocateNode(NODE_UNION_TYPE, line);
   if (types != NULL) {
     for (int i = 0; i < count; i++) {
-      if (types[i] != NULL && types[i]->usesIt)
-        node->usesIt = true;
+
     }
   }
   node->as.unionType.count = count;
@@ -612,36 +560,29 @@ Node *newUnionTypeNode(Node **types, int count, int line) {
   return node;
 }
 
-Node *newComprehensionNode(Token iterator, Token indexVar, bool hasIndex,
-                           Node *sequence, Node *body, bool isDict, int line) {
-  Node *node = allocateNode(NODE_COMPREHENSION, line);
-  if (sequence != NULL && sequence->usesIt)
-    node->usesIt = true;
-  if (body != NULL && body->usesIt)
-    node->usesIt = true;
+Node *newInlineForNode(Token iterator, Token indexVar, bool hasIndex, Node *sequence,
+                       Node *body, int line) {
+  Node *node = allocateNode(NODE_INLINE_FOR, line);
+  
+  node->as.forStmt.iterator = iterator;
+  node->as.forStmt.indexVar = indexVar;
+  node->as.forStmt.hasIndex = hasIndex;
+  node->as.forStmt.sequence = sequence;
+  node->as.forStmt.body = body;
 
-  node->as.comprehension.iterator = iterator;
-  node->as.comprehension.indexVar = indexVar;
-  node->as.comprehension.hasIndex = hasIndex;
-  node->as.comprehension.sequence = sequence;
-  node->as.comprehension.body = body;
-  node->as.comprehension.isDict = isDict;
-
-  if (sequence != NULL)
+  if (sequence != NULL) {
     sequence->parent = node;
-  if (body != NULL)
+  }
+  if (body != NULL) {
     body->parent = node;
+  }
   return node;
 }
 
 Node *newKeepNode(Node *key, Node *value, int line) {
   Node *node = allocateNode(NODE_KEEP, line);
-  if (key != NULL && key->usesIt) {
-    node->usesIt = true;
-  }
-  if (value != NULL && value->usesIt) {
-    node->usesIt = true;
-  }
+
+
   node->as.keepStmt.key = key;
   node->as.keepStmt.value = value;
   if (key)
@@ -785,9 +726,9 @@ void freeNode(Node *root) {
       writeNodeArray(&worklist, node->as.cast.left);
       writeNodeArray(&worklist, node->as.cast.right);
       break;
-    case NODE_COMPREHENSION:
-      writeNodeArray(&worklist, node->as.comprehension.sequence);
-      writeNodeArray(&worklist, node->as.comprehension.body);
+    case NODE_INLINE_FOR:
+      writeNodeArray(&worklist, node->as.forStmt.sequence);
+      writeNodeArray(&worklist, node->as.forStmt.body);
       break;
     case NODE_KEEP:
       writeNodeArray(&worklist, node->as.keepStmt.key);

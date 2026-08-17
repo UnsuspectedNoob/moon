@@ -1034,7 +1034,7 @@ Table 3.2: Complete Token Taxonomy and Classification
 │ Token Category   │ Lexical Patterns & Token Identifiers                                   │
 ├──────────────────┼────────────────────────────────────────────────────────────────────────┤
 │ Keywords (36)    │ add, and, as, be, break, by, each, else, end, false, for, from, give,  │
-│                  │ if, in, is, it, keep, let, load, mod, nil, not, or, quit, set, skip,   │
+│                  │ if, in, is, keep, let, load, mod, nil, not, or, quit, set, skip,   │
 │                  │ then, to, true, type, unless, until, update, while, with               │
 ├──────────────────┼────────────────────────────────────────────────────────────────────────┤
 │ Literals         │ Numeric (42, 3.14159, 0xFF, 0b101), Boolean (true, false), Nil (nil),  │
@@ -1189,7 +1189,6 @@ named_arg_list      = named_arg { "," named_arg } ;
 named_arg           = spaced_identifier "is" expression ;
 
 primary             = literal
-                    | "it"
                     | spaced_identifier
                     | phrasal_call
                     | list_literal
@@ -1474,7 +1473,6 @@ Every AST node encapsulates:
 1. A **Type Classification Tag**: Identifies the concrete grammatical variant.
 2. **Source Coordinates**: Line and column offsets for precise runtime stack traces and LSP telemetry.
 3. **Parent Linkage**: An interior backlink pointer to the enclosing parent AST node, enabling contextual transformations (such as pronoun resolution and break/continue validation).
-4. **Pronoun Bitmask (`hasPronoun`)**: A boolean flag indicating whether this sub-tree references the sticky subject pronoun (`it`).
 5. **Variant Payloads**: Type-specialized child sub-trees and dynamic arrays of statement lists or function argument expressions. All AST nodes are managed through an arena-tracked memory pool, ensuring fast allocation and safe bulk deallocation.
 
 ---
@@ -1526,7 +1524,7 @@ Collection comprehensions in MOON (e.g., `[for each item in inventory if item.le
 
 ### 3.7.4 Sticky Subject Comparison Chaining and Implicit Pronouns
 
-To provide expressive logical and natural syntax, MOON supports both **Chained Inequality Comparisons** and **Implicit Pronoun (`it`) Statement Modifiers**:
+To provide expressive logical and natural syntax, MOON supports **Chained Inequality Comparisons**:
 
 ```moon
 let score be 85
@@ -1545,7 +1543,6 @@ In conventional compilers, evaluating chained expressions like `1 < x <= 10` nai
 * Upon completing the chain, `OP_POP_STICKY` restores the previous sticky register context.
 
 #### Implicit Pronoun Modifiers (`usesIt`)
-For statement modifiers (e.g., `set x to 10 if it < 10`, `update count + 1 unless it >= 50`) and comprehension filters (`keep x if it mod 2 == 0`), the parser propagates the `usesIt` flag upward through AST expressions. When `usesIt` is true, the parser automatically synthesizes a hidden lexical binding for `it` bound to the active target operand, ensuring intuitive pronoun semantics without requiring manual variable re-declarations.
 
 ---
 
@@ -2413,7 +2410,6 @@ struct sNode {
 The `sNode` layout includes several vital architectural properties:
 * `type`: An enum defining one of 38 distinct syntactic node categories (such as `NODE_LITERAL`, `NODE_BINARY`, `NODE_PHRASAL_CALL`, `NODE_CHAIN`, `NODE_COMPREHENSION`).
 * `parent`: A backlink pointer to the enclosing parent AST node, allowing upward tree traversals during semantic analysis, sticky pronoun resolution, and symbol scope validation.
-* `usesIt`: A boolean flag propagated during parsing indicating whether the expression subtree references the implicit pronoun `it`, instructing the code generator to preserve the sticky comparison register.
 * `as`: A tagged union storing specialized payload structs for each grammatical production. For instance, `BinaryPayload` stores `left`, `opToken`, and `right`, while `ForPayload` encapsulates the iterator variable token, optional secondary index token (`hasIndex`), sequence expression node, and loop body block.
 
 #### 4.2.3.2 The Pratt Precedence Dispatch Loop
@@ -3544,7 +3540,7 @@ The scanner recognizes exactly **36 reserved keywords** categorized by semantic 
 | **Jump & Subroutine Control** | `give`, `break`, `quit`, `skip` | `TOKEN_GIVE`, `TOKEN_BREAK`, `TOKEN_QUIT`, `TOKEN_SKIP` |
 | **Relational & Boolean Operators** | `is`, `not`, `and`, `or`, `mod` | `TOKEN_IS`, `TOKEN_NOT`, `TOKEN_AND`, `TOKEN_OR`, `TOKEN_MOD` |
 | **Type Cast & Module Import** | `as`, `load` | `TOKEN_AS`, `TOKEN_LOAD` |
-| **Comprehensions & Evaluation** | `keep`, `it` | `TOKEN_KEEP`, `TOKEN_IT` |
+| **Comprehensions & Evaluation** | `keep` | `TOKEN_KEEP` |
 | **Literal Constants** | `true`, `false`, `nil` | `TOKEN_TRUE`, `TOKEN_FALSE`, `TOKEN_NIL` |
 
 ### A.2.3 Comments
@@ -3750,7 +3746,6 @@ PrimaryExpr         ::= NumberLiteral
                       | NilLiteral
                       | StringLiteral
                       | InterpolatedString
-                      | "it"
                       | SpacedIdentifier
                       | PhrasalPrefixCall
                       | GroupedExpr
@@ -3806,17 +3801,7 @@ Slicing syntax: `collection[start to end by step]`
 - `letters[-3 to -1]` extracts the final three elements.
 - `letters[1 to end by 2]` strides across alternate elements.
 
-### A.6.2 Sticky Comparison Pronoun (`it`)
-The `it` keyword references the cached evaluation of the target in statement modifiers and comparison chains without re-evaluating the left-hand expression.
-```moon
-let score be 95
-set score to 100 if it < 100
-```
-- During compilation, `score` is evaluated once and stored via `OP_PUSH_STICKY`.
-- Subsequent `it` comparisons load the subject via `OP_LOAD_STICKY`.
-- Exiting the expression chain emits `OP_POP_STICKY` to clean up `vm.stickyStack`.
-
-### A.6.3 Universal Type Casting & Blueprint Hydration (`as`)
+### A.6.2 Universal Type Casting & Blueprint Hydration (`as`)
 The `as` keyword executes strict runtime type conversion and dictionary-to-blueprint hydration:
 ```moon
 type Player:

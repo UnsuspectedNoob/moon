@@ -690,10 +690,7 @@ static bool parseSpacedIdentifier(const TokenType *delimiters,
   return true;
 }
 
-static Node *implicitIt() {
-  Token itToken = makeHiddenToken(" it", parser.previous.line);
-  return newVariableNode(itToken, parser.previous.line);
-}
+
 
 static bool matchSignatureLookahead(TrieNode *currentNode) {
   Scanner savedScanner = scanner;
@@ -1233,8 +1230,7 @@ static Node *binary(Node *left) {
         writeTokenArray(&left->as.chain.operators, opToken);
 
         if (right) {
-          if (right->usesIt)
-            left->usesIt = true;
+
           right->parent = left;
         }
 
@@ -1248,8 +1244,7 @@ static Node *binary(Node *left) {
     writeTokenArray(&chain->as.chain.operators, opToken);
 
     if (right) {
-      if (right->usesIt)
-        chain->usesIt = true;
+
       right->parent = chain;
     }
 
@@ -1642,7 +1637,7 @@ static Node *asInterceptor(Node *left) {
 
 static Node *statement();
 static Node *block(TokenType *terminators, int count);
-static Node *listComprehension(int line) {
+static Node *inlineFor(int line) {
   advance(); // Consume the 'for'
   if (check(TOKEN_EACH))
     advance();
@@ -1675,91 +1670,35 @@ static Node *listComprehension(int line) {
     advance();
 
   Node *sequence = expression();
+  Node *filter = NULL;
+
+  // AST Extraction Fix
+  if (sequence != NULL && sequence->type == NODE_IF && sequence->as.ifStmt.elseBranch == NULL) {
+    filter = sequence->as.ifStmt.condition;
+    sequence = sequence->as.ifStmt.thenBranch;
+  }
 
   Node *body = NULL;
 
   if (match(TOKEN_COLON)) {
-    Token blockOpener = parser.previous;   // <--- Capture the colon
-    TokenType terminators[] = {TOKEN_END}; // <--- Stop at 'end'!
+    Token blockOpener = parser.previous;   
+    TokenType terminators[] = {TOKEN_END}; 
     body = block(terminators, 1);
-    consumeBlockEnd(blockOpener,
-                    "list comprehension", TOKEN_EOF); // <--- Safely eat the 'end'
+    consumeBlockEnd(blockOpener, "inline for", TOKEN_EOF); 
   } else {
     body = statement();
   }
 
-  ignoreNewlines();
-  consumeHint(TOKEN_RIGHT_BRACKET, ERR_SYNTAX,
-              "You opened a block or list here, but forgot to close it.",
-              "Make sure to balance your brackets! Add a closing bracket ']' "
-              "at the end.");
-
-  return newComprehensionNode(iterator, indexVar, hasIndex, sequence, body,
-                              false, line);
-}
-
-static Node *dictComprehension(int line) {
-  advance(); // Consume the 'for'
-  if (check(TOKEN_EACH))
-    advance();
-
-  TokenType iterDelims[] = {TOKEN_IN, TOKEN_FROM, TOKEN_COMMA};
-  Token iterator;
-  if (!parseSpacedIdentifier(iterDelims, 3,
-                             "Provide a name for your loop iterator.",
-                             &iterator, true)) {
-    return NULL;
+  if (filter != NULL) {
+    body = newIfNode(filter, body, NULL, line);
   }
 
-  Token indexVar;
-  bool hasIndex = false;
-  if (match(TOKEN_COMMA)) {
-    ignoreNewlines();
-    TokenType indexDelims[] = {TOKEN_IN, TOKEN_FROM};
-    if (!parseSpacedIdentifier(
-            indexDelims, 2,
-            "Provide a name for the index variable after the comma.", &indexVar,
-            true)) {
-      return NULL;
-    }
-    hasIndex = true;
-  }
-
-  if (check(TOKEN_IN))
-    advance();
-  else if (check(TOKEN_FROM))
-    advance();
-
-  Node *sequence = expression();
-
-  Node *body = NULL;
-
-  if (match(TOKEN_COLON)) {
-    Token blockOpener = parser.previous;   // <--- Capture the colon
-    TokenType terminators[] = {TOKEN_END}; // <--- Stop at 'end'!
-    body = block(terminators, 1);
-    consumeBlockEnd(blockOpener,
-                    "dictionary comprehension", TOKEN_EOF); // <--- Safely eat the 'end'
-  } else {
-    body = statement();
-  }
-
-  ignoreNewlines();
-  consumeHint(
-      TOKEN_RIGHT_BRACE, ERR_SYNTAX,
-      "You opened a block or dictionary here, but forgot to close it.",
-      "Make sure to balance your braces! Add a closing brace '}' at the end.");
-
-  return newComprehensionNode(iterator, indexVar, hasIndex, sequence, body,
-                              true, line);
+  return newInlineForNode(iterator, indexVar, hasIndex, sequence, body, line);
 }
 
 static Node *list() {
   int line = parser.previous.line;
   ignoreNewlines();
-
-  if (check(TOKEN_FOR))
-    return listComprehension(line);
 
   NodeArray itemsArr, *items = &itemsArr;
   initNodeArray(items);
@@ -1770,8 +1709,14 @@ static Node *list() {
       ignoreNewlines();
       if (check(TOKEN_RIGHT_BRACKET))
         break;
-      Node *item = expression();
-      validatePureExpression(item, "inside a list");
+      
+      Node *item = NULL;
+      if (check(TOKEN_FOR)) {
+        item = inlineFor(parser.current.line);
+      } else {
+        item = expression();
+        validatePureExpression(item, "inside a list");
+      }
       writeNodeArray(items, item);
     } while (match(TOKEN_COMMA));
   }
@@ -1792,9 +1737,6 @@ static Node *dict() {
   int line = parser.previous.line;
   ignoreNewlines();
 
-  if (check(TOKEN_FOR))
-    return dictComprehension(line);
-
   NodeArray keys;
   initNodeArray(&keys);
 
@@ -1809,51 +1751,58 @@ static Node *dict() {
       if (check(TOKEN_RIGHT_BRACE))
         break;
 
-      // 1. Parse the Key (Force it to be a String Literal!)
-      Node *keyNode = NULL;
-      if (match(TOKEN_IDENTIFIER)) {
-        char mangled[1024] = {0};
-        int currentLen = parser.previous.length;
-        strncpy(mangled, parser.previous.start, currentLen);
-        mangled[currentLen] = '\0';
-
-        while (check(TOKEN_IDENTIFIER) &&
-               !isReservedKeyword(parser.current.type)) {
-          advance();
-          mangled[currentLen++] = ' ';
-          strncpy(mangled + currentLen, parser.previous.start,
-                  parser.previous.length);
-          currentLen += parser.previous.length;
-          mangled[currentLen] = '\0';
-        }
-        ObjString *keyStr = copyString(mangled, currentLen);
-        keyNode = newLiteralNode(OBJ_VAL(keyStr), parser.previous.line);
-      } else if (match(TOKEN_STRING)) {
-        // If they type `"name":`, chop off the quotes normally
-        ObjString *keyStr =
-            copyString(parser.previous.start + 1, parser.previous.length - 2);
-        keyNode = newLiteralNode(OBJ_VAL(keyStr), parser.previous.line);
-      } else if (match(TOKEN_NUMBER)) {
-        double value = strtod(parser.previous.start, NULL);
-        keyNode = newLiteralNode(NUMBER_VAL(value), parser.previous.line);
+      if (check(TOKEN_FOR)) {
+        Node *item = inlineFor(parser.current.line);
+        writeNodeArray(&keys, NULL); // Signify this is an inline for loop
+        writeNodeArray(&values, item);
       } else {
-        errorAt(&parser.previous, ERR_SYNTAX,
-                "I was expecting a property name for this dictionary item.",
-                "Dictionary keys should be words, strings, or numbers (e.g., "
-                "'name:', '\"age\":', or '1:').");
-        break;
+        // 1. Parse the Key (Force it to be a String Literal!)
+        Node *keyNode = NULL;
+        if (match(TOKEN_IDENTIFIER)) {
+          char mangled[1024] = {0};
+          int currentLen = parser.previous.length;
+          strncpy(mangled, parser.previous.start, currentLen);
+          mangled[currentLen] = '\0';
+
+          while (check(TOKEN_IDENTIFIER) &&
+                 !isReservedKeyword(parser.current.type)) {
+            advance();
+            mangled[currentLen++] = ' ';
+            strncpy(mangled + currentLen, parser.previous.start,
+                    parser.previous.length);
+            currentLen += parser.previous.length;
+            mangled[currentLen] = '\0';
+          }
+          ObjString *keyStr = copyString(mangled, currentLen);
+          keyNode = newLiteralNode(OBJ_VAL(keyStr), parser.previous.line);
+        } else if (match(TOKEN_STRING)) {
+          // If they type `"name":`, chop off the quotes normally
+          ObjString *keyStr =
+              copyString(parser.previous.start + 1, parser.previous.length - 2);
+          keyNode = newLiteralNode(OBJ_VAL(keyStr), parser.previous.line);
+        } else if (match(TOKEN_NUMBER)) {
+          double value = strtod(parser.previous.start, NULL);
+          keyNode = newLiteralNode(NUMBER_VAL(value), parser.previous.line);
+        } else {
+          errorAt(&parser.previous, ERR_SYNTAX,
+                  "I was expecting a property name for this dictionary item.",
+                  "Dictionary keys should be words, strings, or numbers (e.g., "
+                  "'name:', '\"age\":', or '1:').");
+          break;
+        }
+
+        // 2. The Colon
+        consumeHint(TOKEN_COLON, ERR_SYNTAX, "I was expecting a colon ':' here.",
+                    "In dictionaries and blueprints, properties must be followed "
+                    "by a colon (e.g., 'name: \"Munachi\"').");
+
+        // 3. The Value
+        Node *valueNode = expression();
+        validatePureExpression(valueNode, "inside a dictionary");
+
+        writeNodeArray(&keys, keyNode);
+        writeNodeArray(&values, valueNode);
       }
-
-      // 2. The Colon
-      consumeHint(TOKEN_COLON, ERR_SYNTAX, "I was expecting a colon ':' here.",
-                  "In dictionaries and blueprints, properties must be followed "
-                  "by a colon (e.g., 'name: \"Munachi\"').");
-
-      // 3. The Value
-      Node *valueNode = expression();
-
-      writeNodeArray(&keys, keyNode);
-      writeNodeArray(&values, valueNode);
     } while (match(TOKEN_COMMA));
   }
 
@@ -2217,6 +2166,14 @@ static Node *forStatement() {
     advance();
 
   Node *sequence = expression();
+  Node *filter = NULL;
+
+  // AST Extraction Fix
+  if (sequence != NULL && sequence->type == NODE_IF && sequence->as.ifStmt.elseBranch == NULL) {
+    filter = sequence->as.ifStmt.condition;
+    sequence = sequence->as.ifStmt.thenBranch;
+  }
+
   Node *body = NULL;
 
   loopingDepth++;
@@ -2229,6 +2186,10 @@ static Node *forStatement() {
     body = statement();
   }
   loopingDepth--;
+
+  if (filter != NULL) {
+    body = newIfNode(filter, body, NULL, line);
+  }
 
   // Update the constructor call!
   return newForNode(iteratorName, indexVar, hasIndex, sequence, body, line);
@@ -2355,44 +2316,14 @@ static Node *addStatement() {
   // --- OPTIONAL: AST INVERSION (Statement Modifiers) ---
   if (match(TOKEN_IF)) {
     Node *cond = expression();
-    if ((cond != NULL && cond->usesIt)) {
-      Token itToken = makeHiddenToken(" it", line);
-      Token *letNames = ALLOCATE(Token, 1);
-      letNames[0] = itToken;
-      Node **letExprs = ALLOCATE(Node *, 1);
-      letExprs[0] = cloneNode(target);
-      Node *letIt = newLetNode(letNames, 1, letExprs, 1, line);
 
-      Node *ifStmt = newIfNode(cond, addNode, NULL, line);
-
-      Node **blockStmts = ALLOCATE(Node *, 2);
-      blockStmts[0] = letIt;
-      blockStmts[1] = ifStmt;
-
-      return newBlockNode(blockStmts, 2, line);
-    }
     return newIfNode(cond, addNode, NULL, line);
   } else if (match(TOKEN_UNLESS)) {
     Node *cond = expression();
     Token notToken = {TOKEN_NOT, "not", 3, line, 0, NULL};
     Node *invertedCond = newUnaryNode(notToken, cond, line);
 
-    if ((invertedCond != NULL && invertedCond->usesIt)) {
-      Token itToken = makeHiddenToken(" it", line);
-      Token *letNames = ALLOCATE(Token, 1);
-      letNames[0] = itToken;
-      Node **letExprs = ALLOCATE(Node *, 1);
-      letExprs[0] = cloneNode(target);
-      Node *letIt = newLetNode(letNames, 1, letExprs, 1, line);
 
-      Node *ifStmt = newIfNode(invertedCond, addNode, NULL, line);
-
-      Node **blockStmts = ALLOCATE(Node *, 2);
-      blockStmts[0] = letIt;
-      blockStmts[1] = ifStmt;
-
-      return newBlockNode(blockStmts, 2, line);
-    }
     return newIfNode(invertedCond, addNode, NULL, line);
   }
 
@@ -2436,25 +2367,7 @@ static Node *setStatement() {
     Node *setNode = newSetNode(targets.items, targets.count, values.items,
                                values.count, line);
 
-    if ((cond != NULL && cond->usesIt)) {
-      Token itToken = makeHiddenToken(" it", line);
-      Token *letNames = ALLOCATE(Token, 1);
-      letNames[0] = itToken;
-      Node **letExprs = ALLOCATE(Node *, 1);
-      letExprs[0] = cloneNode(targets.items[0]);
-      Node *letIt = newLetNode(letNames, 1, letExprs, 1, line);
 
-      Node *ifStmt = newIfNode(cond, setNode, NULL, line);
-
-      Node **blockStmts = ALLOCATE(Node *, 2);
-      blockStmts[0] = letIt;
-      blockStmts[1] = ifStmt;
-
-      FREE(Node, lastVal);
-      freeNodeArray(&targets);
-      freeNodeArray(&values);
-      return newBlockNode(blockStmts, 2, line);
-    }
 
     FREE(Node, lastVal);
     freeNodeArray(&targets);
@@ -2502,25 +2415,7 @@ static Node *giveStatement() {
     Node *inner = expr->as.ifStmt.thenBranch;
 
     // THE GHOST VARIABLE DESUGARING
-    if ((cond != NULL && cond->usesIt)) {
-      Token itToken = makeHiddenToken(" it", line);
-      Token *letNames = ALLOCATE(Token, 1);
-      letNames[0] = itToken;
-      Node **letExprs = ALLOCATE(Node *, 1);
-      letExprs[0] = inner;
-      Node *letIt = newLetNode(letNames, 1, letExprs, 1, line);
 
-      Node *itVar = newVariableNode(itToken, line);
-      Node *giveStmt = newSingleExprNode(NODE_RETURN, itVar, line);
-      Node *ifStmt = newIfNode(cond, giveStmt, NULL, line);
-
-      Node **blockStmts = ALLOCATE(Node *, 2);
-      blockStmts[0] = letIt;
-      blockStmts[1] = ifStmt;
-
-      FREE(Node, expr);
-      return newBlockNode(blockStmts, 2, line);
-    }
 
     Node *giveStmt = newSingleExprNode(NODE_RETURN, inner, line);
     FREE(Node, expr);
@@ -2957,22 +2852,7 @@ static Node *updateStatement() {
 
   // --- 4. RE-WRAP THE AST & APPLY GHOST VARIABLES ---
   if (modifierCond != NULL) {
-    if ((modifierCond != NULL && modifierCond->usesIt)) {
-      Token itToken = makeHiddenToken(" it", line);
-      Token *letNames = ALLOCATE(Token, 1);
-      letNames[0] = itToken;
-      Node **letExprs = ALLOCATE(Node *, 1);
-      letExprs[0] = rawTargetBackup; // The L-Value!
-      Node *letIt = newLetNode(letNames, 1, letExprs, 1, line);
 
-      Node *ifStmt = newIfNode(modifierCond, finalNode, NULL, line);
-
-      Node **blockStmts = ALLOCATE(Node *, 2);
-      blockStmts[0] = letIt;
-      blockStmts[1] = ifStmt;
-
-      return newBlockNode(blockStmts, 2, line);
-    }
     FREE(Node, rawTargetBackup);
     return newIfNode(modifierCond, finalNode, NULL, line);
   }
@@ -2980,22 +2860,7 @@ static Node *updateStatement() {
   // --- OPTIONAL: AST INVERSION (Statement Modifiers) ---
   if (match(TOKEN_IF)) {
     Node *cond = expression();
-    if ((cond != NULL && cond->usesIt)) {
-      Token itToken = makeHiddenToken(" it", line);
-      Token *letNames = ALLOCATE(Token, 1);
-      letNames[0] = itToken;
-      Node **letExprs = ALLOCATE(Node *, 1);
-      letExprs[0] = rawTargetBackup;
-      Node *letIt = newLetNode(letNames, 1, letExprs, 1, line);
 
-      Node *ifStmt = newIfNode(cond, finalNode, NULL, line);
-
-      Node **blockStmts = ALLOCATE(Node *, 2);
-      blockStmts[0] = letIt;
-      blockStmts[1] = ifStmt;
-
-      return newBlockNode(blockStmts, 2, line);
-    }
     FREE(Node, rawTargetBackup);
     return newIfNode(cond, finalNode, NULL, line);
   } else if (match(TOKEN_UNLESS)) {
@@ -3003,22 +2868,7 @@ static Node *updateStatement() {
     Token notToken = {TOKEN_NOT, "not", 3, line, 0, NULL};
     Node *invertedCond = newUnaryNode(notToken, cond, line);
 
-    if ((invertedCond != NULL && invertedCond->usesIt)) {
-      Token itToken = makeHiddenToken(" it", line);
-      Token *letNames = ALLOCATE(Token, 1);
-      letNames[0] = itToken;
-      Node **letExprs = ALLOCATE(Node *, 1);
-      letExprs[0] = rawTargetBackup;
-      Node *letIt = newLetNode(letNames, 1, letExprs, 1, line);
 
-      Node *ifStmt = newIfNode(invertedCond, finalNode, NULL, line);
-
-      Node **blockStmts = ALLOCATE(Node *, 2);
-      blockStmts[0] = letIt;
-      blockStmts[1] = ifStmt;
-
-      return newBlockNode(blockStmts, 2, line);
-    }
     FREE(Node, rawTargetBackup);
     return newIfNode(invertedCond, finalNode, NULL, line);
   }
@@ -3117,25 +2967,7 @@ static Node *keepStatement() {
     Node *innerValue = value->as.ifStmt.thenBranch;
 
     // THE GHOST VARIABLE DESUGARING
-    if ((cond != NULL && cond->usesIt)) {
-      Token itToken = makeHiddenToken(" it", line);
-      Token *letNames = ALLOCATE(Token, 1);
-      letNames[0] = itToken;
-      Node **letExprs = ALLOCATE(Node *, 1);
-      letExprs[0] = innerValue;
-      Node *letIt = newLetNode(letNames, 1, letExprs, 1, line);
 
-      Node *itVar = newVariableNode(itToken, line);
-      Node *keepNode = newKeepNode(key, itVar, line);
-      Node *ifStmt = newIfNode(cond, keepNode, NULL, line);
-
-      Node **blockStmts = ALLOCATE(Node *, 2);
-      blockStmts[0] = letIt;
-      blockStmts[1] = ifStmt;
-
-      FREE(Node, value);
-      return newBlockNode(blockStmts, 2, line);
-    }
 
     // 1. Rebuild the keep node with the raw inner value
     Node *keepNode = newKeepNode(key, innerValue, line);
@@ -3856,7 +3688,6 @@ ParseRule rules[] = {
     [TOKEN_TRUE] = {literal, NULL, PREC_NONE},
     [TOKEN_FALSE] = {literal, NULL, PREC_NONE},
     [TOKEN_IDENTIFIER] = {variable, phrasalInfix, PREC_PHRASE},
-    [TOKEN_IT] = {implicitIt, NULL, PREC_NONE},
     [TOKEN_IF] = {NULL, NULL, PREC_NONE},
     [TOKEN_UNLESS] = {NULL, NULL, PREC_NONE},
     [TOKEN_NOT] = {unary, NULL, PREC_NONE},

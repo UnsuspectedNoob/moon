@@ -567,20 +567,19 @@ void printAST(Node *node, int indent) {
     }
     break;
 
-  case NODE_COMPREHENSION:
-    printf("[%s COMPREHENSION: iterator %.*s",
-           node->as.comprehension.isDict ? "DICT" : "LIST",
-           node->as.comprehension.iterator.length,
-           node->as.comprehension.iterator.start);
-    if (node->as.comprehension.hasIndex) {
-      printf(", index %.*s", node->as.comprehension.indexVar.length,
-             node->as.comprehension.indexVar.start);
+  case NODE_INLINE_FOR:
+    printf("[INLINE FOR: iterator %.*s",
+           node->as.forStmt.iterator.length,
+           node->as.forStmt.iterator.start);
+    if (node->as.forStmt.hasIndex) {
+      printf(", index %.*s", node->as.forStmt.indexVar.length,
+             node->as.forStmt.indexVar.start);
     }
     printf("]\n");
-    printAST(node->as.comprehension.sequence, indent + 1);
+    printAST(node->as.forStmt.sequence, indent + 1);
 
     printf("%*s ├─ [BODY]\n", indent * 4, "");
-    printAST(node->as.comprehension.body, indent + 2);
+    printAST(node->as.forStmt.body, indent + 2);
     break;
 
   case NODE_KEEP:

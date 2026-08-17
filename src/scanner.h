@@ -57,7 +57,6 @@ typedef enum {
   TOKEN_IF,
   TOKEN_IN,
   TOKEN_IS,
-  TOKEN_IT,
   TOKEN_KEEP,
   TOKEN_LET,
   TOKEN_LOAD,

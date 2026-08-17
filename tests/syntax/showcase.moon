@@ -164,7 +164,7 @@ let users be [ {
     name: "Bob",
     age: 17
   } ]
-let adults be [ for each u in users keep u if it's age > 18 ]
+let adults be [ for each u in users keep u if u's age > 18 ]
 
 let dictComp be {
   for each x in numbers keep x: x * 10

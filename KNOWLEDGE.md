@@ -37,7 +37,6 @@
 2. **Human-Centric Ergonomics**:
    - **1-Based Indexing & Negative Slicing**: Indexing starts at `1` (`list[1]` is the first element), while negative indexing accesses elements from the tail (`list[-1]` is the last element). Slicing uses `list[start to end]`.
    - **Backtick String Interpolation**: String interpolation is embedded cleanly within standard double quotes using backticks: `"Hello, `name`! You have `score + 10` points."`.
-   - **Implicit Pronouns & Sticky Subjects**: The `it` keyword refers to the active expression subject (e.g., `if count > 5 and it < 10:`).
    - **Chained Comparisons**: Mathematical inequalities like `1 < x <= 10` evaluate without duplicating side effects via a dedicated VM sticky stack.
    - **Multi-Dispatch & Dynamic Blueprints**: Methods and phrasal functions support polymorphic multiple dispatch based on runtime type signatures.
 3. **High-Performance C Engine**:
@@ -374,7 +373,7 @@ typedef struct {
 The scanner identifies 35 reserved keywords using an unrolled trie switch for maximum speed:
 ```
 Keywords: add, and, as, be, by, break, each, else, end, false, for, from, 
-          give, if, in, is, it, keep, let, load, nil, not, or, quit, 
+          give, if, in, is, keep, let, load, nil, not, or, quit, 
           set, skip, then, to, true, type, unless, until, update, while, with
 ```
 
@@ -521,7 +520,6 @@ struct sNode {
 ```
 
 ### 5.2 Implicit Subject (`usesIt`) Propagation
-During AST generation, if an expression refers to the `it` keyword, `node->usesIt = true` bubbles up recursively to its parent statements. The code generator uses this to automatically emit `OP_LOAD_STICKY` and bind the sticky subject without programmer intervention.
 
 ### 5.3 Iterative DFS Memory Reclamation (`freeNode`)
 Recursive AST destruction in C can easily overflow the execution stack on deep ASTs or cyclic graphs. Moon implements an iterative worklist-based DFS traversal in `freeNode(Node *root)`:

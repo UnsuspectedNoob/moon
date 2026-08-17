@@ -226,8 +226,6 @@ static TokenType identifierType() {
         return checkKeyword(2, 0, "", TOKEN_IN); // in
       case 's':
         return checkKeyword(2, 0, "", TOKEN_IS); // is
-      case 't':
-        return checkKeyword(2, 0, "", TOKEN_IT); // it
       }
     }
     break;
@@ -649,8 +647,6 @@ const char *getTokenTypeName(TokenType type) {
     return "TOKEN_IN";
   case TOKEN_IS:
     return "TOKEN_IS";
-  case TOKEN_IT:
-    return "TOKEN_IT";
   case TOKEN_KEEP:
     return "TOKEN_KEEP";
   case TOKEN_LET:
