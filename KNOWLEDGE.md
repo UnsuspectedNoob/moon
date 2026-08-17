@@ -171,6 +171,16 @@ let squares be { for each n in 1 to 5 keep n: n * n }
 ```
 
 ### 2.6 Control Flow
+
+#### Ada-Style Optional Block Terminators
+Moon natively supports optional Ada-style block terminators to improve the readability of deeply nested scopes. You can close a block using just `end` (which is always valid), or you can optionally append the specific keyword of the block you are closing:
+- `if` and `unless` blocks: `end if`, `end unless`
+- `while` and `until` loops: `end while`, `end until`
+- `for` loops: `end for`
+- `type` blueprints: `end type`
+
+If a mismatch occurs (e.g. typing `end for` at the end of an `if` block), the parser will throw a strict syntax error. Note that functions, comprehensions, and overrides only accept the bare `end` keyword.
+
 #### Conditional Statements (`if`, `unless`)
 ```moon
 let score be 85

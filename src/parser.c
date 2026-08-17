@@ -173,9 +173,24 @@ void consumeHint(TokenType type, ErrorType errType, const char *message,
 }
 
 // --- THE EMPATHETIC BLOCK CLOSER ---
-static void consumeBlockEnd(Token opener, const char *blockName) {
+static void consumeBlockEnd(Token opener, const char *blockName, TokenType expectedSuffix) {
   if (check(TOKEN_END)) {
     advance();
+    
+    if (check(TOKEN_IF) || check(TOKEN_UNLESS) || check(TOKEN_FOR) ||
+        check(TOKEN_WHILE) || check(TOKEN_UNTIL) || check(TOKEN_TYPE)) {
+        
+        if (parser.current.type == expectedSuffix) {
+            advance();
+        } else {
+            char message[256];
+            snprintf(message, sizeof(message),
+                     "You are trying to close a '%s' block, but you typed 'end %.*s'.", 
+                     blockName, parser.current.length, parser.current.start);
+            errorAt(&parser.current, ERR_SYNTAX, message, "Make sure the word after 'end' strictly matches the block you are closing. If you are closing a function, just use 'end'.");
+            advance();
+        }
+    }
     return;
   }
 
@@ -1668,7 +1683,7 @@ static Node *listComprehension(int line) {
     TokenType terminators[] = {TOKEN_END}; // <--- Stop at 'end'!
     body = block(terminators, 1);
     consumeBlockEnd(blockOpener,
-                    "list comprehension"); // <--- Safely eat the 'end'
+                    "list comprehension", TOKEN_EOF); // <--- Safely eat the 'end'
   } else {
     body = statement();
   }
@@ -1724,7 +1739,7 @@ static Node *dictComprehension(int line) {
     TokenType terminators[] = {TOKEN_END}; // <--- Stop at 'end'!
     body = block(terminators, 1);
     consumeBlockEnd(blockOpener,
-                    "dictionary comprehension"); // <--- Safely eat the 'end'
+                    "dictionary comprehension", TOKEN_EOF); // <--- Safely eat the 'end'
   } else {
     body = statement();
   }
@@ -1926,7 +1941,7 @@ static Node *parseInstantiate(Node *left, bool isWith) {
   ignoreNewlines();
 
   if (isWith) {
-    consumeBlockEnd(blockOpener, "'with' override");
+    consumeBlockEnd(blockOpener, "'with' override", TOKEN_EOF);
   } else {
     consumeHint(TOKEN_RIGHT_BRACE, ERR_SYNTAX,
                 "I couldn't find the closing brace '}' for this instance.",
@@ -2107,12 +2122,12 @@ static Node *ifStatement(bool invert) {
       } else if (match(TOKEN_COLON)) {
         TokenType elseEnds[] = {TOKEN_END};
         elseBranch = block(elseEnds, 1);
-        consumeBlockEnd(elseStart, "alternate");
+        consumeBlockEnd(elseStart, "alternate", invert ? TOKEN_UNLESS : TOKEN_IF);
       } else {
         elseBranch = statement();
       }
     } else {
-      consumeBlockEnd(thenStart, "if/unless");
+      consumeBlockEnd(thenStart, "if/unless", invert ? TOKEN_UNLESS : TOKEN_IF);
     }
   } else {
     // Single-statement branches
@@ -2130,7 +2145,7 @@ static Node *ifStatement(bool invert) {
       } else if (match(TOKEN_COLON)) {
         TokenType elseEnds[] = {TOKEN_END};
         elseBranch = block(elseEnds, 1);
-        consumeBlockEnd(elseStart, "alternate");
+        consumeBlockEnd(elseStart, "alternate", invert ? TOKEN_UNLESS : TOKEN_IF);
       } else {
         elseBranch = statement();
       }
@@ -2156,7 +2171,7 @@ static Node *whileLogic(bool invert) {
     Token loopStart = parser.previous; // <- capture the colon
     TokenType terminators[] = {TOKEN_END};
     body = block(terminators, 1);
-    consumeBlockEnd(loopStart, "while/until loop");
+    consumeBlockEnd(loopStart, "while/until loop", invert ? TOKEN_UNTIL : TOKEN_WHILE);
   } else {
     body = statement();
   }
@@ -2209,7 +2224,7 @@ static Node *forStatement() {
     Token loopStart = parser.previous;
     TokenType terminators[] = {TOKEN_END};
     body = block(terminators, 1);
-    consumeBlockEnd(loopStart, "for loop");
+    consumeBlockEnd(loopStart, "for loop", TOKEN_FOR);
   } else {
     body = statement();
   }
@@ -2724,7 +2739,7 @@ static Node *typeDeclaration() {
         ignoreNewlines();
         TokenType functionEnds[] = {TOKEN_END};
         Node *body = block(functionEnds, 1);
-        consumeBlockEnd(funcStart, "property method declaration");
+        consumeBlockEnd(funcStart, "property method declaration", TOKEN_EOF);
 
         Token mangledToken = rootName;
         mangledToken.start = my_strdup(mangled);
@@ -2784,7 +2799,7 @@ static Node *typeDeclaration() {
   }
 
   ignoreNewlines();
-  consumeBlockEnd(typeStart, "type definition");
+  consumeBlockEnd(typeStart, "type definition", TOKEN_TYPE);
 
   Node *typeNode = newTypeNode(name, propertyNames.items, defaultValues.items,
                                propertyNames.count, line);
@@ -3622,7 +3637,7 @@ static Node *letDeclaration() {
     Token funcStart = parser.previous;
     TokenType terminators[] = {TOKEN_END};
     Node *body = block(terminators, 1);
-    consumeBlockEnd(funcStart, "function");
+    consumeBlockEnd(funcStart, "function", TOKEN_EOF);
 
     Token finalName = rootName;
     finalName.start = my_strdup(mangled);
@@ -3775,7 +3790,7 @@ static Node *parsePropertySignatureBody(Token receiverName, Node *receiverType,
 
   TokenType functionEnds[] = {TOKEN_END};
   Node *body = block(functionEnds, 1);
-  consumeBlockEnd(blockOpener, "property method declaration");
+  consumeBlockEnd(blockOpener, "property method declaration", TOKEN_EOF);
 
   Token mangledToken = rootName;
   mangledToken.start = my_strdup(mangled);
