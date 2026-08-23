@@ -469,9 +469,12 @@ When the parser encounters an identifier or literal prefix, it queries the `phra
    - Spaced identifiers across `let`, `for each`, comprehensions, function/type parameters, and module load statements are parsed by `parseSpacedIdentifier(delimiters, count, hint, outToken, registerTrie)`.
    - Delimiters (such as `in`, `from`, `,`, `:`, `be`, `=`, `)`, `]`, `}`, `\n`, `EOF`) bound the variable name without consuming expression context.
    - Any multi-word identifier parsed with `registerTrie = true` is registered into the global `phrasalTable` as a `TERMINAL_VARIABLE`, enabling subsequent references to be resolved dynamically via the Signature Trie.
-4. **Literal-Prefixed Expressions (`literal()` and `unary()`)**:
+4. **Strict Phrasal Boundary Lookahead (`matchSignatureLookahead`)**:
+   - To prevent the parser from eagerly consuming arguments for a phrasal function when the tokens merely represent a standalone variable expression (e.g. `calculate - 3` instead of `calculate (x) plus (y)`), the lookahead function `matchSignatureLookahead` strictly returns the *furthest matched terminal `TrieNode*`*.
+   - If the returned node is exactly the same as the starting node, and the starting node is a `TERMINAL_VARIABLE`, the parser bypasses phrasal parsing completely and cleanly resolves it as a normal variable.
+5. **Literal-Prefixed Expressions (`literal()` and `unary()`)**:
    - Tokens such as `false`, `true`, `nil`, and `not` check `getSignatureTrie(rootWord)` and `matchSignatureLookahead(rootNode)` before falling back to primitive literal constants or unary operators. If a multi-word variable or phrasal function matches (e.g. `false price`, `not empty`), it dispatches directly to the phrasal/variable node.
-5. **Fallback**: If no phrasal signature matches and the identifier has no phrasal arguments, it treats the identifier as a standard variable reference.
+6. **Fallback**: If no phrasal signature matches and the identifier has no phrasal arguments, it treats the identifier as a standard variable reference.
 
 ---
 

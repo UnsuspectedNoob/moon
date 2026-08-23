@@ -692,9 +692,14 @@ static bool parseSpacedIdentifier(const TokenType *delimiters,
 
 
 
-static bool matchSignatureLookahead(TrieNode *currentNode) {
+static TrieNode *matchSignatureLookahead(TrieNode *currentNode) {
   Scanner savedScanner = scanner;
   Parser savedParser = parser;
+
+  TrieNode *bestTerminal = NULL;
+  if (currentNode->terminalType != TERMINAL_NONE) {
+    bestTerminal = currentNode;
+  }
 
   while (currentNode->childCount > 0) {
     uint32_t nextHash = parser.currentHash;
@@ -716,6 +721,9 @@ static bool matchSignatureLookahead(TrieNode *currentNode) {
     if (matchedLabel != NULL) {
       advance();
       currentNode = matchedLabel;
+      if (currentNode->terminalType != TERMINAL_NONE) {
+        bestTerminal = currentNode;
+      }
       continue;
     }
 
@@ -802,18 +810,19 @@ static bool matchSignatureLookahead(TrieNode *currentNode) {
 
       if (matchedArgChild != NULL) {
         currentNode = matchedArgChild;
+        if (currentNode->terminalType != TERMINAL_NONE) {
+          bestTerminal = currentNode;
+        }
         continue;
       }
     }
     break;
   }
 
-  bool success = currentNode->terminalType != TERMINAL_NONE;
-
   scanner = savedScanner;
   parser = savedParser;
 
-  return success;
+  return bestTerminal;
 }
 
 static Node *parsePhrasalCall(TrieNode *startNode, Token rootToken,
@@ -1017,7 +1026,8 @@ static Node *literal() {
     Scanner savedScanner = scanner;
     Parser savedParser = parser;
 
-    if (matchSignatureLookahead(rootNode)) {
+    TrieNode *__matched = matchSignatureLookahead(rootNode);
+        if (__matched != NULL && (__matched != rootNode || rootNode->terminalType != TERMINAL_VARIABLE)) {
       Node *phrasal = parsePhrasalCall(rootNode, rootToken, false, NULL);
       if (phrasal != NULL) {
         return phrasal;
@@ -1063,7 +1073,8 @@ static Node *variable() {
           Parser savedParser = parser;
           advance(); // consume the first word
 
-          if (matchSignatureLookahead(propNode)) {
+          TrieNode *__matched = matchSignatureLookahead(propNode);
+        if (__matched != NULL && (__matched != propNode || propNode->terminalType != TERMINAL_VARIABLE)) {
             Node *myVar = newVariableNode(rootToken, rootToken.line);
             Node *phrasal =
                 parsePhrasalCall(propNode, firstPropToken, true, myVar);
@@ -1088,9 +1099,9 @@ static Node *variable() {
   Scanner savedScanner = scanner;
   Parser savedParser = parser;
 
-  bool hasLookahead = matchSignatureLookahead(currentNode);
+  TrieNode *__matched = matchSignatureLookahead(currentNode);
 
-  if (hasLookahead) {
+      if (__matched != NULL && (__matched != currentNode || currentNode->terminalType != TERMINAL_VARIABLE)) {
     Node *phrasal = parsePhrasalCall(currentNode, rootToken, false, NULL);
     if (phrasal != NULL) {
       return phrasal;
@@ -1124,7 +1135,8 @@ static Node *unary() {
     if (rootNode != NULL) {
       Scanner savedScanner = scanner;
       Parser savedParser = parser;
-      if (matchSignatureLookahead(rootNode)) {
+      TrieNode *__matched = matchSignatureLookahead(rootNode);
+        if (__matched != NULL && (__matched != rootNode || rootNode->terminalType != TERMINAL_VARIABLE)) {
         Node *phrasal = parsePhrasalCall(rootNode, opToken, false, NULL);
         if (phrasal != NULL)
           return phrasal;
@@ -1470,7 +1482,8 @@ static Node *phrasalInfix(Node *left) {
         Scanner savedScanner = scanner;
         Parser savedParser = parser;
 
-        if (matchSignatureLookahead(argChild)) {
+        TrieNode *__matched = matchSignatureLookahead(argChild);
+        if (__matched != NULL && (__matched != argChild || argChild->terminalType != TERMINAL_VARIABLE)) {
           Node *phrasal = parsePhrasalInfixCall(argChild, rootToken, left);
           if (phrasal != NULL)
             return phrasal;
@@ -1508,7 +1521,8 @@ static Node *binaryInterceptor(Node *left) {
         Scanner savedScanner = scanner;
         Parser savedParser = parser;
 
-        if (matchSignatureLookahead(argChild)) {
+        TrieNode *__matched = matchSignatureLookahead(argChild);
+        if (__matched != NULL && (__matched != argChild || argChild->terminalType != TERMINAL_VARIABLE)) {
           Node *phrasal = parsePhrasalInfixCall(argChild, opToken, left);
           if (phrasal != NULL)
             return phrasal;
@@ -1538,7 +1552,8 @@ static Node *isInterceptor(Node *left) {
         Scanner savedScanner = scanner;
         Parser savedParser = parser;
 
-        if (matchSignatureLookahead(argChild)) {
+        TrieNode *__matched = matchSignatureLookahead(argChild);
+        if (__matched != NULL && (__matched != argChild || argChild->terminalType != TERMINAL_VARIABLE)) {
           Node *phrasal = parsePhrasalInfixCall(argChild, opToken, left);
           if (phrasal != NULL)
             return phrasal;
@@ -1564,7 +1579,8 @@ static Node *andInterceptor(Node *left) {
         Scanner savedScanner = scanner;
         Parser savedParser = parser;
 
-        if (matchSignatureLookahead(argChild)) {
+        TrieNode *__matched = matchSignatureLookahead(argChild);
+        if (__matched != NULL && (__matched != argChild || argChild->terminalType != TERMINAL_VARIABLE)) {
           Node *phrasal = parsePhrasalInfixCall(argChild, opToken, left);
           if (phrasal != NULL)
             return phrasal;
@@ -1590,7 +1606,8 @@ static Node *orInterceptor(Node *left) {
         Scanner savedScanner = scanner;
         Parser savedParser = parser;
 
-        if (matchSignatureLookahead(argChild)) {
+        TrieNode *__matched = matchSignatureLookahead(argChild);
+        if (__matched != NULL && (__matched != argChild || argChild->terminalType != TERMINAL_VARIABLE)) {
           Node *phrasal = parsePhrasalInfixCall(argChild, opToken, left);
           if (phrasal != NULL)
             return phrasal;
@@ -1620,7 +1637,8 @@ static Node *asInterceptor(Node *left) {
         Scanner savedScanner = scanner;
         Parser savedParser = parser;
 
-        if (matchSignatureLookahead(argChild)) {
+        TrieNode *__matched = matchSignatureLookahead(argChild);
+        if (__matched != NULL && (__matched != argChild || argChild->terminalType != TERMINAL_VARIABLE)) {
           Node *phrasal = parsePhrasalInfixCall(argChild, opToken, left);
           if (phrasal != NULL)
             return phrasal;
@@ -1967,9 +1985,9 @@ static Node *possessive(Node *left) {
       Parser savedParser = parser;
       advance(); // consume the root word
 
-      bool hasLookahead = matchSignatureLookahead(currentNode);
+      TrieNode *__matched = matchSignatureLookahead(currentNode);
 
-      if (hasLookahead) {
+      if (__matched != NULL && (__matched != currentNode || currentNode->terminalType != TERMINAL_VARIABLE)) {
         Node *phrasal = parsePhrasalCall(currentNode, rootToken, true, left);
         if (phrasal != NULL) {
           return phrasal;
