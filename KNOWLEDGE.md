@@ -454,12 +454,12 @@ typedef struct TrieNode {
 #### Mangling Schema
 | Source Phrasal Signature | Mangled Function Identifier |
 | :--- | :--- |
-| `calculate (x) plus (y) times (z)` | `calculate$1_plus$1_times$1` |
-| `add (x) to (y)` | `add$1_to$1` |
+| `calculate (x) plus (y) times (z)` | `calculate$1plus$1times$1` |
+| `add (x) to (y)` | `add$1to$1` |
 | `split (s) by (d)` | `split$1by$1` |
 | `read file (path)` | `read#file$1` |
 | `numbers in (seq) in base (b)` | `numbers#in$1in#base$1` |
-| `(s: String) repeated (n: Number) times` | `$1_repeated$1_times` |
+| `(s: String) repeated (n: Number) times` | `$1repeated$1times` |
 
 #### Disambiguation Strategy & Terminal Coexistence
 When the parser encounters an identifier or literal prefix, it queries the `phrasalTable` and `propertyTable` hash tables:
@@ -469,6 +469,7 @@ When the parser encounters an identifier or literal prefix, it queries the `phra
    - Spaced identifiers across `let`, `for each`, comprehensions, function/type parameters, and module load statements are parsed by `parseSpacedIdentifier(delimiters, count, hint, outToken, registerTrie)`.
    - Delimiters (such as `in`, `from`, `,`, `:`, `be`, `=`, `)`, `]`, `}`, `\n`, `EOF`) bound the variable name without consuming expression context.
    - Any multi-word identifier parsed with `registerTrie = true` is registered into the global `phrasalTable` as a `TERMINAL_VARIABLE`, enabling subsequent references to be resolved dynamically via the Signature Trie.
+   - The mangled string format natively utilizes `#` strictly between adjacent labels, but applies no separator whatsoever adjacent to an arity marker (e.g. `$1factorial`). The character `$` acts as the natural boundary after a label, and the trailing numbers distinguish the end of the argument marker from the next label (which must begin with a letter).
 4. **Strict Phrasal Boundary Lookahead (`matchSignatureLookahead`)**:
    - To prevent the parser from eagerly consuming arguments for a phrasal function when the tokens merely represent a standalone variable expression (e.g. `calculate - 3` instead of `calculate (x) plus (y)`), the lookahead function `matchSignatureLookahead` strictly returns the *furthest matched terminal `TrieNode*`*.
    - If the returned node is exactly the same as the starting node, and the starting node is a `TERMINAL_VARIABLE`, the parser bypasses phrasal parsing completely and cleanly resolves it as a normal variable.

@@ -3,7 +3,7 @@
   Tests union types in phrasal signatures
 ##
 
-let process (x: List or String or List):
+let process (x: List or String):
   give x
 end
 
@@ -11,8 +11,11 @@ let test2 (x: Number or Any):
   give x
 end
 
-show process
-# expect: <process$1 (List or String)>
+show process "hello"
+# expect: hello
 
-show test2
-# expect: <test2$1 (Any)>
+show process [1, 2, 3]
+# expect: [1, 2, 3]
+
+show test2 42
+# expect: 42

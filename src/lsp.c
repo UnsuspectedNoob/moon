@@ -1028,7 +1028,7 @@ static bool formatPhrasalSnippet(const char *mangled, char *label, char *snippet
   int argCount = 1;
 
   for (int c = 0; mangled[c] != '\0'; c++) {
-    if (mangled[c] == '_') {
+    if (mangled[c] == '#') {
       label[lIdx++] = ' ';
       snippet[sIdx++] = ' ';
       if (fIdx > 0 && filterText[fIdx-1] != ' ' && fIdx < 63) filterText[fIdx++] = ' ';

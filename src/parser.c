@@ -3224,10 +3224,10 @@ static Node *letDeclaration() {
       rootIsOperatorOrKeyword = true;
     }
 
-    strncat(mangled, rootName.start, rootName.length);
     char buf[16];
     sprintf(buf, "$%d", leadingArity);
     strcat(mangled, buf);
+    strncat(mangled, rootName.start, rootName.length);
 
   } else if (check(TOKEN_IDENTIFIER) || check(TOKEN_FALSE) ||
              check(TOKEN_TRUE) || check(TOKEN_NIL)) {

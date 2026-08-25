@@ -116,7 +116,7 @@ CHAPTER TWO: LITERATURE REVIEW AND THEORETICAL FRAMEWORK .......................
   2.4 Theoretical Foundations of Language Parsing .................................. 25
       2.4.1 Classical Parsing Paradigms (LL, LR) and Grammar Rigidity .............. 25
       2.4.2 Vaughn Pratt's Top-Down Operator Precedence (TDOP) ..................... 27
-      2.4.3 Deterministic Prefix Tries for Phrasal Disambiguation .................. 29
+      2.4.3 Deterministic Prefix Tries ............................................. 29
   2.5 Virtual Machine Execution Models and Instruction Dispatch .................... 31
       2.5.1 Stack-Based Versus Register-Based Virtual Machines ..................... 31
       2.5.2 Instruction Dispatch: Switch Loops Versus Direct-Threaded Code ......... 33
@@ -240,7 +240,7 @@ APPENDICES .....................................................................
 
 LIST OF FIGURES
 
-Figure 2.1: SigTrie Deterministic Automaton for Phrasal Signature Resolution ....... 30
+
 Figure 2.2: Comparison of Instruction Dispatch Latencies in Process VMs ............ 34
 Figure 2.3: Tri-Color Garbage Collection Invariants in Dynamic Heaps ............... 42
 Figure 3.1: Complete 6-Stage Compiler and Virtual Machine Execution Pipeline ....... 50
@@ -649,29 +649,15 @@ Pratt parsing provides critical architectural advantages:
 2. Associativity Control: Left-associative operators satisfy lbp = rbp, whereas right-associative operators satisfy rbp = lbp - 1.
 3. Linear Time Complexity: Pratt parsing operates in deterministic O(N) time with respect to token count N, completely avoiding backtracking (Nystrom, 2021).
 
-2.4.3 Deterministic Prefix Tries for Phrasal Disambiguation
+2.4.3 Deterministic Prefix Tries
 
-While Pratt parsing elegantly handles binary and unary operators, it does not natively resolve multi-word phrasal subroutines containing arbitrary interleavings of literal identifier tokens and positional argument expressions.
+While Pratt parsing elegantly handles binary and unary operators, it does not natively resolve complex multi-word statements or subroutines that interleave literal identifier tokens and arbitrary expressions.
 
-To resolve phrasal signatures deterministically without grammatical ambiguity, top-down operator precedence parsers can be hybridized with a Signature Prefix Trie (SigTrie DFA) (Fredkin, 1960). A SigTrie is a tree data structure where each node represents a word segment in a phrasal signature, and edges represent either:
-* A literal keyword token (e.g., #by, #to, #from).
-* A positional expression argument slot ($1, $2, ...).
+In standard lexical analysis and string matching, the Prefix Trie (Fredkin, 1960) and the related Aho-Corasick automaton (Aho & Corasick, 1975) are established data structures used to deterministically match sequences of characters or tokens against a known dictionary. A Prefix Trie is a tree data structure where each path down the tree represents a sequence of elements, allowing a parser to efficiently find the longest matching sequence in O(K) time (where K is the length of the sequence), completely avoiding backtracking.
 
-Figure 2.1: SigTrie Deterministic Automaton for Phrasal Signature Resolution
+When applied to parsing theory, Prefix Tries are highly effective for resolving reserved keywords or multi-character operators during the tokenization phase. However, traditional Prefix Tries only match exact, literal sequences. They are not natively equipped to handle dynamic, recursive grammatical structures—such as evaluating nested mathematical expressions between matched keywords.
 
-  [Root: "split"]
-         │
-         ▼
-   (Arg Slot: $1)
-         │
-    [Token: "by"]
-         │
-         ▼
-   (Arg Slot: $1)  ──>  [Terminal: "split$1by$1", Arity: 2]
-
-When a compiler encounters a leading identifier, it performs a deterministic O(K) traversal down the SigTrie (where K is the number of tokens in the phrase). If the lookahead stream matches a valid terminal path, the parser consumes the multi-word sequence as a unified composite AST node.
-
-To ensure that variables and phrasal functions can coexist within the same lexical scope without syntax collisions, such parsers incorporate expression boundary guards (canStartExpression). If a subsequent token cannot syntactically begin an expression, the parser immediately terminates trie traversal, treating the leading identifier as a local variable reference. This hybridization of Pratt parsing and Prefix Trie automata eliminates ambiguity while preserving deterministic linear-time compilation.
+Consequently, existing literature has not successfully demonstrated a generalized hybridization of Prefix Tries with Top-Down Operator Precedence parsing capable of efficiently resolving dynamic, multi-word subroutines (phrasal functions) in a single linear pass. This architectural limitation establishes the primary research gap that the MOON compiler addresses in Chapter 3.
 
 ------------------------------------------------------------------------
 

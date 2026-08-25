@@ -2020,40 +2020,12 @@ TARGET_OP_DEFINE_METHOD: {
     // into the local scope so it's prioritized and visible locally.
     tableSet(frame->globals, OBJ_VAL(name), OBJ_VAL(multi));
 
-    const char *delimiter = strpbrk(name->chars, "$#");
-    if (delimiter != NULL) {
-      int rootLen = (int)(delimiter - name->chars);
-      ObjString *rootName = copyString(name->chars, rootLen);
-      push(OBJ_VAL(rootName)); // GC shield
-      Value existingRoot;
-      if (!tableGet(frame->globals, OBJ_VAL(rootName), &existingRoot) ||
-          IS_MULTI_FUNCTION(existingRoot)) {
-        tableSet(frame->globals, OBJ_VAL(rootName), OBJ_VAL(multi));
-      }
-      pop(); // pop rootName
-    }
+
   } else {
     multi = newMultiFunction(name, arity);
     push(OBJ_VAL(multi));
     // Store under mangled name (e.g. "my_func$0") for dispatch
     tableSet(frame->globals, OBJ_VAL(name), OBJ_VAL(multi));
-
-    // --- ROOT NAME ALIAS ---
-    // Also store under the unmangled root name (e.g. "my_func") so that
-    // module property access via `mymod's my_func` works without knowing arity.
-    const char *delimiter = strpbrk(name->chars, "$#");
-    if (delimiter != NULL) {
-      int rootLen = (int)(delimiter - name->chars);
-      ObjString *rootName = copyString(name->chars, rootLen);
-      push(OBJ_VAL(rootName)); // GC shield
-      Value existingRoot;
-      if (!tableGet(frame->globals, OBJ_VAL(rootName), &existingRoot) ||
-          IS_MULTI_FUNCTION(existingRoot)) {
-        tableSet(frame->globals, OBJ_VAL(rootName), OBJ_VAL(multi));
-      }
-      pop(); // pop rootName
-    }
-    // -----------------------
 
     pop(); // pop multi
   }

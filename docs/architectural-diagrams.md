@@ -2,7 +2,7 @@
 
 These diagrams map directly to the figures referenced in your final year project document. They are written in Mermaid.js, rendering perfectly natively in markdown, and can be easily exported as SVGs for insertion into your `.docx` file using tools like the [Mermaid Live Editor](https://mermaid.live).
 
-## Figure 2.1 & 3.3: SigTrie Deterministic Automaton for Phrasal Signatures
+## Figure 3.3: SigTrie Deterministic Automaton for Phrasal Signatures
 ```mermaid
 stateDiagram-v2
     direction TB
