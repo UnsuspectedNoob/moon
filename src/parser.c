@@ -3706,6 +3706,7 @@ ParseRule rules[] = {
     [TOKEN_TRUE] = {literal, NULL, PREC_NONE},
     [TOKEN_FALSE] = {literal, NULL, PREC_NONE},
     [TOKEN_IDENTIFIER] = {variable, phrasalInfix, PREC_PHRASE},
+    [TOKEN_IN] = {NULL, phrasalInfix, PREC_PHRASE},
     [TOKEN_IF] = {NULL, NULL, PREC_NONE},
     [TOKEN_UNLESS] = {NULL, NULL, PREC_NONE},
     [TOKEN_NOT] = {unary, NULL, PREC_NONE},
