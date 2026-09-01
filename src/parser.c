@@ -687,6 +687,8 @@ static bool parseSpacedIdentifier(const TokenType *delimiters,
   outToken->start = my_strdup(mangled);
   outToken->length = mangledLen;
   outToken->line = line;
+  outToken->column = firstToken.column;
+  outToken->errorMessage = NULL;
   return true;
 }
 

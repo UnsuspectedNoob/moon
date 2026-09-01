@@ -7,6 +7,8 @@
 #include "error.h"
 #include "lsp.h"
 #include "parser.h"
+#include "scanner.h"
+#include "sigtrie.h"
 #include "vm.h"
 #include <stdarg.h>
 
@@ -1440,6 +1442,12 @@ static void sendDefinitionResponse(cJSON *id, const char *uri, int cursorLine,
   cJSON_Delete(response);
 }
 
+static bool isLexicalIdentifier(TokenType t) {
+  if (t == TOKEN_IDENTIFIER) return true;
+  if (t >= TOKEN_ADD && t <= TOKEN_WITH) return true;
+  return false;
+}
+
 // --- THE SIGNATURE HELP ENGINE (Phase 3) ---
 static void sendSignatureHelpResponse(cJSON *id, int cursorLine,
                                       int cursorCol) {
@@ -1455,75 +1463,182 @@ static void sendSignatureHelpResponse(cJSON *id, int cursorLine,
   if (currentDocumentText != NULL) {
     int currentL = 1;
     char *ptr = currentDocumentText;
+    char *lineStart = ptr;
     while (*ptr != '\0' && currentL < cursorLine) {
-      if (*ptr == '\n')
+      if (*ptr == '\n') {
         currentL++;
+        lineStart = ptr + 1;
+      }
       ptr++;
     }
     for (int i = 0; i < cursorCol && *ptr != '\0'; i++)
       ptr++;
 
-    // 1. Scan backwards to find the '(' or 'with'
-    char *scan = ptr - 1;
-    while (scan >= currentDocumentText && *scan != '(' &&
-           strncmp(scan, "with", 4) != 0 && *scan != '\n') {
-      if (*scan == ',')
-        activeParameter++; // Count commas to highlight the active parameter!
-      scan--;
+    // 1. Isolate the current line up to the cursor
+    int len = ptr - lineStart;
+    char *lineBuf = malloc(len + 1);
+    memcpy(lineBuf, lineStart, len);
+    lineBuf[len] = '\0';
+
+    // 2. Lex the line and track depth
+    initScanner(lineBuf, cursorLine);
+    Token tokens[256];
+    int tokenCount = 0;
+    while (true) {
+      Token t = scanToken();
+      if (t.type == TOKEN_EOF || t.type == TOKEN_ERROR) break;
+      if (tokenCount < 256) tokens[tokenCount++] = t;
     }
 
-    if (scan >= currentDocumentText &&
-        (*scan == '(' || strncmp(scan, "with", 4) == 0)) {
-      char targetObj[64] = {0};
-      char *endWord = scan - 1;
-      while (endWord >= currentDocumentText &&
-             (*endWord == ' ' || *endWord == '\t'))
-        endWord--;
-      char *startWord = endWord;
-      while (startWord > currentDocumentText &&
-             (*(startWord - 1) == '_' ||
-              (*(startWord - 1) >= 'a' && *(startWord - 1) <= 'z') ||
-              (*(startWord - 1) >= 'A' && *(startWord - 1) <= 'Z') ||
-              (*(startWord - 1) >= '0' && *(startWord - 1) <= '9'))) {
-        startWord--;
+    int depth = 0;
+    Token activeTokens[256];
+    int activeCount = 0;
+
+    for (int i = 0; i < tokenCount; i++) {
+      TokenType type = tokens[i].type;
+      if (type == TOKEN_LEFT_PAREN || type == TOKEN_LEFT_BRACKET || type == TOKEN_LEFT_BRACE) {
+        depth++;
+      } else if (type == TOKEN_RIGHT_PAREN || type == TOKEN_RIGHT_BRACKET || type == TOKEN_RIGHT_BRACE) {
+        depth--;
+        if (depth < 0) depth = 0;
+      } else if (depth == 0) {
+        activeTokens[activeCount++] = tokens[i];
       }
+    }
 
-      int len = endWord - startWord + 1;
-      if (len > 0 && len < 63) {
-        strncpy(targetObj, startWord, len);
-        targetObj[len] = '\0';
-      }
+    lspLog("[SIG HELP] activeCount: %d", activeCount);
+    for (int i = 0; i < activeCount; i++) {
+      char word[128];
+      int wLen = activeTokens[i].length < 127 ? activeTokens[i].length : 127;
+      memcpy(word, activeTokens[i].start, wLen);
+      word[wLen] = '\0';
+      lspLog("[SIG HELP] Token %d: '%s' (type %d)", i, word, activeTokens[i].type);
+    }
 
-      // 2. Look it up in the Registry/Palace
-      // char docBuf[256];
-      // bool found = false;
+    TrieNode *bestNode = NULL;
+    int bestMatchedLabels = 0;
+    int bestActiveParameter = 0;
 
-      // Is it a Blueprint? (Instantiating with 'with')
-      for (int i = 0; i < lspBlueprintCount; i++) {
-        if (strcmp(lspBlueprints[i].name, targetObj) == 0) {
-          // found = true;
-          cJSON *sig = cJSON_CreateObject();
-          cJSON_AddStringToObject(sig, "label", targetObj);
+    // 3. The Trie-Walker Algorithm
+    for (int i = 0; i < activeCount; i++) {
+      if (!isLexicalIdentifier(activeTokens[i].type)) continue;
 
-          cJSON *params = cJSON_CreateArray();
-          for (int p = 0; p < lspBlueprints[i].propCount; p++) {
-            cJSON *param = cJSON_CreateObject();
-            char pLabel[128];
-            snprintf(pLabel, sizeof(pLabel), "%s: Any",
-                     lspBlueprints[i].properties[p]);
-            cJSON_AddStringToObject(param, "label", pLabel);
-            cJSON_AddItemToArray(params, param);
+      char word[128];
+      int wLen = activeTokens[i].length < 127 ? activeTokens[i].length : 127;
+      memcpy(word, activeTokens[i].start, wLen);
+      word[wLen] = '\0';
+
+      TrieNode *current = getSignatureTrie(word);
+      if (current == NULL) {
+        lspLog("[SIG HELP] getSignatureTrie('%s') returned NULL", word);
+        // Fallback: Is it a Blueprint?
+        for (int b = 0; b < lspBlueprintCount; b++) {
+          if (strcmp(lspBlueprints[b].name, word) == 0) {
+            cJSON *sig = cJSON_CreateObject();
+            cJSON_AddStringToObject(sig, "label", word);
+            cJSON *params = cJSON_CreateArray();
+            for (int p = 0; p < lspBlueprints[b].propCount; p++) {
+              cJSON *param = cJSON_CreateObject();
+              char pLabel[128];
+              snprintf(pLabel, sizeof(pLabel), "%s: Any", lspBlueprints[b].properties[p]);
+              cJSON_AddStringToObject(param, "label", pLabel);
+              cJSON_AddItemToArray(params, param);
+            }
+            cJSON_AddItemToObject(sig, "parameters", params);
+            cJSON_AddItemToArray(signatures, sig);
+            bestMatchedLabels = 999; // Prevent override
+            break;
           }
-          cJSON_AddItemToObject(sig, "parameters", params);
-          cJSON_AddItemToArray(signatures, sig);
-          break;
+        }
+        continue;
+      }
+
+      int labelsMatched = 1;
+      int commas = 0;
+      int activeParam = 0;
+      TrieNode *walk = current;
+
+      for (int j = i + 1; j < activeCount; j++) {
+        if (activeTokens[j].type == TOKEN_COMMA) {
+          commas++;
+          continue;
+        }
+        if (!isLexicalIdentifier(activeTokens[j].type)) {
+          continue; // ignore arguments
+        }
+
+        char nextWord[128];
+        int nLen = activeTokens[j].length < 127 ? activeTokens[j].length : 127;
+        memcpy(nextWord, activeTokens[j].start, nLen);
+        nextWord[nLen] = '\0';
+
+        bool foundNext = false;
+        for (int k = 0; k < walk->childCount; k++) {
+          if (walk->children[k]->type == NODE_ARGUMENT) {
+            TrieNode *argNode = walk->children[k];
+            for (int m = 0; m < argNode->childCount; m++) {
+              if (argNode->children[m]->type == NODE_LABEL &&
+                  strncmp(argNode->children[m]->labelName, nextWord, nLen) == 0 &&
+                  argNode->children[m]->labelLength == nLen) {
+                lspLog("[SIG HELP] Jumped to next label: '%s'", nextWord);
+                walk = argNode->children[m];
+                labelsMatched++;
+                activeParam += argNode->arity;
+                commas = 0; // reset commas on new label
+                foundNext = true;
+                break;
+              }
+            }
+          }
+          if (foundNext) break;
         }
       }
 
-      // If not a blueprint, maybe a function? (We will expand this later when
-      // you add signature arrays to lspSymbols) For now, it gracefully handles
-      // Blueprints flawlessly!
+      if (labelsMatched >= bestMatchedLabels) {
+        bestMatchedLabels = labelsMatched;
+        bestNode = walk;
+        bestActiveParameter = activeParam + commas;
+        lspLog("[SIG HELP] BEST MATCH updated: labelsMatched=%d, activeParam=%d, commas=%d", labelsMatched, activeParam, commas);
+      }
     }
+
+    // 4. Collect Terminal Signatures
+    if (bestNode != NULL && bestMatchedLabels < 999) {
+      char *sigStrs[32];
+      int sigCount = 0;
+      collectSignaturesFromNode(bestNode, sigStrs, &sigCount, 32);
+
+      for (int s = 0; s < sigCount; s++) {
+        cJSON *sigObj = cJSON_CreateObject();
+        char label[256] = {0};
+        char snippet[256] = {0};
+        char filter[256] = {0};
+        formatPhrasalSnippet(sigStrs[s], label, snippet, filter);
+        
+        cJSON_AddStringToObject(sigObj, "label", label);
+
+        cJSON *params = cJSON_CreateArray();
+        char *pScan = label;
+        int offset = 0;
+        while (*pScan != '\0') {
+          if (*pScan == '.') {
+            cJSON *param = cJSON_CreateObject();
+            cJSON *range = cJSON_CreateArray();
+            cJSON_AddItemToArray(range, cJSON_CreateNumber(offset));
+            cJSON_AddItemToArray(range, cJSON_CreateNumber(offset + 1));
+            cJSON_AddItemToObject(param, "label", range);
+            cJSON_AddItemToArray(params, param);
+          }
+          pScan++;
+          offset++;
+        }
+        cJSON_AddItemToObject(sigObj, "parameters", params);
+        cJSON_AddItemToArray(signatures, sigObj);
+      }
+      activeParameter = bestActiveParameter;
+    }
+
+    free(lineBuf);
   }
 
   cJSON_AddItemToObject(result, "signatures", signatures);

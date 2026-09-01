@@ -296,3 +296,16 @@ void registerSignature(const char *root, const char *path,
   finalizePhrase(current, mangledName, TERMINAL_PHRASE);
   free(pathCopy);
 }
+
+void collectSignaturesFromNode(TrieNode *node, char **outSignatures, int *count, int max) {
+  if (node == NULL || *count >= max) return;
+
+  if (node->terminalType == TERMINAL_PHRASE && node->mangledName != NULL) {
+    outSignatures[*count] = node->mangledName;
+    (*count)++;
+  }
+
+  for (int i = 0; i < node->childCount; i++) {
+    collectSignaturesFromNode(node->children[i], outSignatures, count, max);
+  }
+}

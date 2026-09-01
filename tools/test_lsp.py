@@ -37,7 +37,7 @@ send_message(proc, {
     "params": {"capabilities": {}}
 })
 
-time.sleep(1)
+time.sleep(0.5)
 
 send_message(proc, {
     "jsonrpc": "2.0",
@@ -52,5 +52,25 @@ send_message(proc, {
     }
 })
 
-time.sleep(2)
+time.sleep(0.5)
+
+def test_sig(id, line, char, test_name):
+    print(f"\n--- Testing: {test_name} ---")
+    send_message(proc, {
+        "jsonrpc": "2.0",
+        "id": id,
+        "method": "textDocument/signatureHelp",
+        "params": {
+            "textDocument": {"uri": "file:///home/emrys/moon/file.moon"},
+            "position": {"line": line, "character": char}
+        }
+    })
+    time.sleep(0.5)
+
+test_sig(2, 16, 12, "calculate 5 ")
+test_sig(3, 17, 17, "calculate 5 plus ")
+test_sig(4, 18, 27, "split \"a,b,c\" by \",\" limit ")
+test_sig(5, 19, 10, "point 10, ")
+test_sig(6, 20, 31, "calculate (getPlayer()) plus 5 ")
+
 proc.terminate()

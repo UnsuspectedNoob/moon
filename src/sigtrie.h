@@ -53,4 +53,7 @@ bool finalizePhrase(TrieNode *endNode, const char *mangledName, TerminalType ter
 // Used by the Static Linker to register C-level natives
 void registerSignature(const char *root, const char *path, const char *mangledName);
 
+// Used by the LSP for Signature Help
+void collectSignaturesFromNode(TrieNode *node, char **outSignatures, int *count, int max);
+
 #endif
