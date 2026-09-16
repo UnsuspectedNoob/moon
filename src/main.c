@@ -2,7 +2,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <errno.h>
 
+#include "linenoise.h"
 #include "common.h"
 #include "error.h"
 #include "lsp.h"
@@ -23,6 +25,7 @@ static int calculateBlockDepth(const char *source) {
   int bracketDepth = 0;
   int braceDepth = 0;
   Token token = scanToken();
+  Token lastToken = token;
 
   while (token.type != TOKEN_EOF) {
     if (token.type == TOKEN_LEFT_BRACE) braceDepth++;
@@ -42,7 +45,14 @@ static int calculateBlockDepth(const char *source) {
         blockDepth++;
       }
     }
+    lastToken = token;
     token = scanToken();
+  }
+
+  if (lastToken.type == TOKEN_ERROR && lastToken.errorMessage != NULL) {
+    if (strstr(lastToken.errorMessage, "Unterminated multiline string") != NULL) {
+      blockDepth++;
+    }
   }
 
   int totalDepth = blockDepth + bracketDepth + braceDepth;
@@ -58,50 +68,57 @@ static void repl() {
          "================================================\n\n" COLOR_RESET);
 
   isReplMode = true;
+  linenoiseSetMultiLine(1);
 
   char source[8192] = ""; // The Multi-Line Accumulator Buffer
-  char line[1024];
   int globalReplLine = 1;
 
   for (;;) {
     int currentDepth = calculateBlockDepth(source);
+    char prompt[256];
 
     // 1. The Dynamic Prompt!
     if (currentDepth == 0) {
-      printf(COLOR_CYAN " moon" COLOR_DIM " > " COLOR_RESET);
+      snprintf(prompt, sizeof(prompt), "\x1b[36m moon\x1b[2m > \x1b[0m");
     } else {
       // The CLI Tree Engine!
-      printf(COLOR_DIM "      ");
-
-      // Print vertical pipes for previous levels of depth
+      int offset = snprintf(prompt, sizeof(prompt), "\x1b[2m      ");
       for (int i = 0; i < currentDepth - 1; i++) {
-        printf("│   ");
+        offset += snprintf(prompt + offset, sizeof(prompt) - offset, "│   ");
       }
-
-      // Print the branch connector for the current line
-      printf("├─> " COLOR_RESET);
+      snprintf(prompt + offset, sizeof(prompt) - offset, "├─> \x1b[0m");
     }
-    fflush(stdout);
 
     // 2. Grab the input
-    if (!fgets(line, sizeof(line), stdin)) {
-      printf("\n");
-      break;
+    char *line = linenoise(prompt);
+    
+    if (line == NULL) {
+      if (errno == EAGAIN) {
+        printf("\n");
+        source[0] = '\0';
+        continue;
+      } else {
+        printf(COLOR_DIM "\nShutting down orbital terminal...\n" COLOR_RESET);
+        break;
+      }
     }
 
     // 3. Clean Exits (Only allow quit if we aren't in the middle of a block)
     if (currentDepth == 0 &&
         (strncmp(line, "quit", 4) == 0 || strncmp(line, "exit", 4) == 0)) {
       printf(COLOR_DIM "Shutting down orbital terminal...\n" COLOR_RESET);
+      free(line);
       break;
     }
 
     // 4. Append the new line to our accumulator
-    if (strlen(source) + strlen(line) < sizeof(source)) {
+    if (strlen(source) + strlen(line) + 1 < sizeof(source)) {
       strcat(source, line);
+      strcat(source, "\n"); // linenoise strips the newline, so we must add it back!
     } else {
       printf(COLOR_RED "Input buffer overflow! Resetting..." COLOR_RESET "\n");
       source[0] = '\0';
+      free(line);
       continue;
     }
 
@@ -119,6 +136,14 @@ static void repl() {
       }
 
       if (!isEmpty) {
+        // Trim trailing newline from source before adding to history
+        char historyCopy[8192];
+        strncpy(historyCopy, source, sizeof(historyCopy));
+        historyCopy[sizeof(historyCopy)-1] = '\0';
+        int len = strlen(historyCopy);
+        if (len > 0 && historyCopy[len-1] == '\n') historyCopy[len-1] = '\0';
+        linenoiseHistoryAdd(historyCopy);
+
         interpret(source, globalReplLine); // Execute the whole chunk at once!
 
         // Advance the global line tracker for the next REPL input
@@ -132,6 +157,7 @@ static void repl() {
       // Reset the accumulator for the next command
       source[0] = '\0';
     }
+    free(line);
   }
 }
 

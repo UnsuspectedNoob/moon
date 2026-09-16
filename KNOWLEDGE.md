@@ -912,7 +912,9 @@ Moon includes a built-in Language Server Protocol (LSP) engine supporting Neovim
 - **LSP Bridge**: When `isLspMode = true`, errors are redirected to `lspDiagnostics` instead of printing to stdout/stderr.
 
 ### 12.3 Interactive REPL & CLI Debugging (`main.c`)
-- **Smart Block Depth Calculator**: Automatically detects open blocks (`:`, `{`, `[`) and draws visual tree branch prompt indicators:
+- **Linenoise Integration**: The REPL uses the `linenoise` library (compiled with POSIX macros under C99) for interactive line editing, multi-line support, and command history (`Up`/`Down` arrows).
+- **Graceful Signals**: Pressing `Ctrl+C` cleanly resets the input buffer and re-renders the prompt without terminating the process. `Ctrl+D` safely exits the orbital terminal.
+- **Smart Block Depth Calculator**: Automatically detects open blocks (`:`, `{`, `[`) and gracefully waits for closing delimiters. It artificially increments the block depth if an `"Unterminated multiline string"` error is raised by the scanner, preventing premature evaluation. It draws visual tree branch prompt indicators:
   ```
   moon > for i in 1 to 3:
         ├─> show i
