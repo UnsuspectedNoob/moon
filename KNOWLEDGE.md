@@ -930,6 +930,7 @@ Moon includes a built-in Language Server Protocol (LSP) engine supporting Neovim
   - `-r` / `--run`: Forces program execution when combined with inspection flags (e.g. `./moon file.moon --scan -r`).
   - `--no-run`: Explicitly compiles and validates syntax/semantics without executing bytecode in the VM.
   - `--lsp`: Starts the JSON-RPC Language Server Protocol service.
+  - `-e <code>`: Executes the provided inline code string directly from the command line (e.g., `./moon -e 'show 1'`).
 
 > [!TIP]
 > Diagnostic inspection flags (`--scan`, `--ast`, `--sigtrie`, `--bytecode`) default to non-executing. Combine them with `-r` (e.g. `./moon --scan -r file.moon`) to inspect and execute in a single command. Use `--vm` for runtime opcode and stack visualization.

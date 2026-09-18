@@ -205,6 +205,7 @@ static void runFile(const char *path) {
 #ifndef __EMSCRIPTEN__
 int main(int argc, const char *argv[]) {
   const char *filePath = NULL;
+  const char *inlineCode = NULL;
   bool runLsp = false;
 
   // --- ENGINE BOOTSTRAP ---
@@ -237,10 +238,18 @@ int main(int argc, const char *argv[]) {
     } else if (strcmp(argv[i], "--lsp") == 0) {
       runLsp = true;
       isLspMode = true; // Tell the Error Engine to stay quiet!
+    } else if (strcmp(argv[i], "-e") == 0) {
+      if (i + 1 < argc) {
+        inlineCode = argv[++i];
+        runRequested = true;
+      } else {
+        fprintf(stderr, "Option -e requires an argument.\n");
+        exit(64);
+      }
     } else if (argv[i][0] == '-') {
       fprintf(stderr, "Unknown flag: %s\n", argv[i]);
       fprintf(stderr, "Usage: moon [--vm] [--ast] [--scan] [--bytecode] "
-                      "[--sigtrie] [-r | --run] [--no-run] [--lsp] [path]\n");
+                      "[--sigtrie] [-r | --run] [--no-run] [--lsp] [-e code] [path]\n");
       exit(64);
     } else {
       if (filePath != NULL) {
@@ -249,6 +258,11 @@ int main(int argc, const char *argv[]) {
       }
       filePath = argv[i];
     }
+  }
+
+  if (inlineCode != NULL && filePath != NULL) {
+    fprintf(stderr, "Error: Cannot provide both a file path and -e inline code.\n");
+    exit(64);
   }
 
   if (hasInspectionFlag && !runRequested) {
@@ -263,6 +277,10 @@ int main(int argc, const char *argv[]) {
       isCoreBootstrapped = true;
     }
     startLanguageServer();
+  } else if (inlineCode != NULL) {
+    InterpretResult result = interpret(inlineCode, 1);
+    if (result == INTERPRET_COMPILE_ERROR) exit(65);
+    if (result == INTERPRET_RUNTIME_ERROR) exit(70);
   } else if (filePath == NULL) {
     repl();
   } else {
