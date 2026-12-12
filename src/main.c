@@ -1,12 +1,12 @@
+#include <errno.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <errno.h>
 
-#include "linenoise.h"
 #include "common.h"
 #include "error.h"
+#include "linenoise.h"
 #include "lsp.h"
 #include "vm.h"
 
@@ -28,19 +28,23 @@ static int calculateBlockDepth(const char *source) {
   Token lastToken = token;
 
   while (token.type != TOKEN_EOF) {
-    if (token.type == TOKEN_LEFT_BRACE) braceDepth++;
-    else if (token.type == TOKEN_RIGHT_BRACE) braceDepth--;
-    else if (token.type == TOKEN_LEFT_BRACKET) bracketDepth++;
-    else if (token.type == TOKEN_RIGHT_BRACKET) bracketDepth--;
+    if (token.type == TOKEN_LEFT_BRACE)
+      braceDepth++;
+    else if (token.type == TOKEN_RIGHT_BRACE)
+      braceDepth--;
+    else if (token.type == TOKEN_LEFT_BRACKET)
+      bracketDepth++;
+    else if (token.type == TOKEN_RIGHT_BRACKET)
+      bracketDepth--;
     else if (token.type == TOKEN_END) {
       if (bracketDepth == 0) {
         blockDepth--;
       }
-    }
-    else if (token.type == TOKEN_COLON) {
+    } else if (token.type == TOKEN_COLON) {
       // The Colon Rule
       const char *p = scanner.current;
-      while (*p == ' ' || *p == '\t' || *p == '\r') p++;
+      while (*p == ' ' || *p == '\t' || *p == '\r')
+        p++;
       if (*p == '\n' || *p == '\0' || *p == '#') {
         blockDepth++;
       }
@@ -50,7 +54,8 @@ static int calculateBlockDepth(const char *source) {
   }
 
   if (lastToken.type == TOKEN_ERROR && lastToken.errorMessage != NULL) {
-    if (strstr(lastToken.errorMessage, "Unterminated multiline string") != NULL) {
+    if (strstr(lastToken.errorMessage, "Unterminated multiline string") !=
+        NULL) {
       blockDepth++;
     }
   }
@@ -91,7 +96,7 @@ static void repl() {
 
     // 2. Grab the input
     char *line = linenoise(prompt);
-    
+
     if (line == NULL) {
       if (errno == EAGAIN) {
         printf("\n");
@@ -114,7 +119,8 @@ static void repl() {
     // 4. Append the new line to our accumulator
     if (strlen(source) + strlen(line) + 1 < sizeof(source)) {
       strcat(source, line);
-      strcat(source, "\n"); // linenoise strips the newline, so we must add it back!
+      strcat(source,
+             "\n"); // linenoise strips the newline, so we must add it back!
     } else {
       printf(COLOR_RED "Input buffer overflow! Resetting..." COLOR_RESET "\n");
       source[0] = '\0';
@@ -139,9 +145,10 @@ static void repl() {
         // Trim trailing newline from source before adding to history
         char historyCopy[8192];
         strncpy(historyCopy, source, sizeof(historyCopy));
-        historyCopy[sizeof(historyCopy)-1] = '\0';
+        historyCopy[sizeof(historyCopy) - 1] = '\0';
         int len = strlen(historyCopy);
-        if (len > 0 && historyCopy[len-1] == '\n') historyCopy[len-1] = '\0';
+        if (len > 0 && historyCopy[len - 1] == '\n')
+          historyCopy[len - 1] = '\0';
         linenoiseHistoryAdd(historyCopy);
 
         interpret(source, globalReplLine); // Execute the whole chunk at once!
@@ -248,8 +255,9 @@ int main(int argc, const char *argv[]) {
       }
     } else if (argv[i][0] == '-') {
       fprintf(stderr, "Unknown flag: %s\n", argv[i]);
-      fprintf(stderr, "Usage: moon [--vm] [--ast] [--scan] [--bytecode] "
-                      "[--sigtrie] [-r | --run] [--no-run] [--lsp] [-e code] [path]\n");
+      fprintf(stderr,
+              "Usage: moon [--vm] [--ast] [--scan] [--bytecode] "
+              "[--sigtrie] [-r | --run] [--no-run] [--lsp] [-e code] [path]\n");
       exit(64);
     } else {
       if (filePath != NULL) {
@@ -261,7 +269,8 @@ int main(int argc, const char *argv[]) {
   }
 
   if (inlineCode != NULL && filePath != NULL) {
-    fprintf(stderr, "Error: Cannot provide both a file path and -e inline code.\n");
+    fprintf(stderr,
+            "Error: Cannot provide both a file path and -e inline code.\n");
     exit(64);
   }
 
@@ -279,8 +288,10 @@ int main(int argc, const char *argv[]) {
     startLanguageServer();
   } else if (inlineCode != NULL) {
     InterpretResult result = interpret(inlineCode, 1);
-    if (result == INTERPRET_COMPILE_ERROR) exit(65);
-    if (result == INTERPRET_RUNTIME_ERROR) exit(70);
+    if (result == INTERPRET_COMPILE_ERROR)
+      exit(65);
+    if (result == INTERPRET_RUNTIME_ERROR)
+      exit(70);
   } else if (filePath == NULL) {
     repl();
   } else {
